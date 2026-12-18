@@ -1,0 +1,4137 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark" data-pwa="1">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <!-- APLICATIVO NO CELULAR: "Adicionar à tela inicial" abre em tela cheia, sem barra do navegador.
+       Manifesto e ícone são gerados em tempo de execução (setupMobileApp()) para manter tudo neste arquivo. -->
+  <meta name="theme-color" content="#0b0e14">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Painel B3">
+  <meta name="application-name" content="Painel B3">
+  <link rel="apple-touch-icon" id="app-touch-icon" href="icon-180.png">
+  <link rel="icon" id="app-favicon" href="icon-192.png">
+  <link rel="manifest" id="app-manifest" href="manifest.webmanifest">
+  <title>Painel de Cotações B3</title>
+  <style>
+    :root.dark {
+      --bg-body: #0b0e14;
+      --bg-card: #141a24;
+      --bg-card-hover: #192230;
+      --bg-surface: #1a2332;
+      --border-color: #232f42;
+      --border-focus: #3b82f6;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --green-border: rgba(16, 185, 129, 0.3);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --red-border: rgba(239, 68, 68, 0.3);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.15);
+      --amber-border: rgba(245, 158, 11, 0.35);
+      --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.2);
+      --shadow-md: 0 8px 20px -4px rgba(0, 0, 0, 0.35);
+      --modal-overlay: rgba(0, 0, 0, 0.75);
+    }
+
+    :root.light {
+      --bg-body: #f4f6fa;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f8fafc;
+      --bg-surface: #e9eef5;
+      --border-color: #e2e8f0;
+      --border-focus: #2563eb;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --green: #059669;
+      --green-bg: rgba(5, 150, 105, 0.12);
+      --green-border: rgba(5, 150, 105, 0.25);
+      --red: #dc2626;
+      --red-bg: rgba(220, 38, 38, 0.12);
+      --red-border: rgba(220, 38, 38, 0.25);
+      --amber: #d97706;
+      --amber-bg: rgba(217, 119, 6, 0.12);
+      --amber-border: rgba(217, 119, 6, 0.3);
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
+      --shadow-md: 0 8px 20px -4px rgba(0, 0, 0, 0.08);
+      --modal-overlay: rgba(15, 23, 42, 0.5);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      width: 100%;
+      flex: 1;
+    }
+
+    /* HEADER */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 20px;
+    }
+
+    .brand-section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-badge {
+      background: linear-gradient(135deg, #1e3a8a, #3b82f6);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 1rem;
+      padding: 6px 12px;
+      border-radius: 8px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 10px rgba(59, 130, 246, 0.3);
+      line-height: 1.2;
+    }
+
+    .logo-badge sup {
+      font-size: 0.6em;
+      line-height: 0;
+      margin-left: 1px;
+    }
+
+    .header-titles h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-titles p {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .market-pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .market-pill.open {
+      background: var(--green-bg);
+      color: var(--green);
+      border: 1px solid var(--green-border);
+    }
+
+    .market-pill.closed {
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+    }
+
+    .pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: currentColor;
+      box-shadow: 0 0 6px currentColor;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn:hover {
+      background-color: var(--bg-card-hover);
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-icon {
+      padding: 7px 9px;
+    }
+
+    .spin {
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      100% { transform: rotate(360deg); }
+    }
+
+    /* SETTINGS DRAWER */
+    .settings-drawer {
+      display: none;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .settings-drawer.open {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .form-group label a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .form-group label a:hover {
+      text-decoration: underline;
+    }
+
+    .input-field, .select-field {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-body);
+      color: var(--text-primary);
+      font-size: 0.82rem;
+      outline: none;
+    }
+
+    .input-field:focus, .select-field:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+    }
+
+    /* PAINEL DE MERCADO (LETREIRO) */
+    .market-ticker {
+      display: flex;
+      align-items: stretch;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+
+    .ticker-label {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 14px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--accent);
+      background-color: var(--bg-surface);
+      border-right: 1px solid var(--border-color);
+    }
+
+    .ticker-viewport {
+      flex: 1;
+      overflow: hidden;
+      scrollbar-width: none;
+      min-width: 0;
+      padding: 9px 0;
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+      mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+    }
+
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      animation: tickerScroll 60s linear infinite;
+    }
+
+    .market-ticker:hover .ticker-track {
+      animation-play-state: paused;
+    }
+
+    @keyframes tickerScroll {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    .ticker-item {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 7px;
+      padding: 0 22px;
+      border-right: 1px solid var(--border-color);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      cursor: help;
+    }
+
+    .ticker-item .t-name {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .ticker-item .t-val {
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .ticker-item .t-chg {
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .ticker-item .t-chg.positive { color: var(--green); }
+    .ticker-item .t-chg.negative { color: var(--red); }
+    .ticker-item .t-chg.neutral { color: var(--text-muted); }
+
+    .ticker-empty {
+      padding: 0 18px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* MARKET PULSE BAR */
+    .pulse-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .pulse-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .pulse-card .pulse-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .pulse-card .pulse-val {
+      font-size: 1.0rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* RESUMO DA CARTEIRA (topo) */
+    .summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .summary-bar .summary-title {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      min-width: 150px;
+    }
+
+    .summary-bar .summary-title select {
+      padding: 4px 6px;
+      font-size: 0.75rem;
+    }
+
+    .summary-bar .pulse-card {
+      flex: 1 1 160px;
+    }
+
+    .summary-bar .summary-note {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* CARDS GRID */
+    .assets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card:hover {
+      border-color: rgba(59, 130, 246, 0.35);
+      background-color: var(--bg-card-hover);
+      transform: translateY(-2px);
+    }
+
+    .card.alert-triggered {
+      border-color: var(--amber) !important;
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.35);
+      animation: alertPulse 2s infinite ease-in-out;
+    }
+
+    @keyframes alertPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4);
+        border-color: var(--amber);
+      }
+      50% {
+        box-shadow: 0 0 14px 2px rgba(245, 158, 11, 0.6);
+        border-color: #fbbf24;
+      }
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .ticker-group {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .ticker-symbol {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .asset-logo {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      object-fit: contain;
+      background-color: #ffffff;
+      padding: 1px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .asset-name {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      max-width: 180px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 3px 6px;
+      border-radius: 5px;
+    }
+
+    .badge-acao {
+      background: rgba(59, 130, 246, 0.15);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .badge-fii {
+      background: rgba(168, 85, 247, 0.15);
+      color: #c084fc;
+      border: 1px solid rgba(168, 85, 247, 0.3);
+    }
+
+    .badge-etf {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .price-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    /* TAMANHO REDUZIDO DOS NÚMEROS */
+    .current-price {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .variation-pill {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .variation-pill.positive {
+      background-color: var(--green-bg);
+      color: var(--green);
+      border: 1px solid var(--green-border);
+    }
+
+    .variation-pill.negative {
+      background-color: var(--red-bg);
+      color: var(--red);
+      border: 1px solid var(--red-border);
+    }
+
+    .variation-pill.neutral {
+      background-color: rgba(148, 163, 184, 0.15);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+    }
+
+    .metrics-box {
+      background-color: var(--bg-surface);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .metric-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .metric-item .metric-label {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .metric-item .metric-value {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* NÚMERO MÁGICO: linha inteira no fim da caixa de métricas */
+    .metric-item.magic-row {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border-color);
+      cursor: help;
+    }
+
+    .magic-cost {
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    /* MINHA POSIÇÃO NO CARD */
+    .position-box {
+      border: 1px solid var(--border-color);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      font-size: 0.74rem;
+      line-height: 1.55;
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .pos-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 0.78rem;
+    }
+
+    .pos-muted {
+      color: var(--text-secondary);
+    }
+
+    .pos-green {
+      color: var(--green);
+    }
+
+    .pos-bar {
+      height: 5px;
+      border-radius: 9999px;
+      background-color: var(--bg-surface);
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .pos-bar span {
+      display: block;
+      height: 100%;
+      background-color: var(--green);
+      border-radius: 9999px;
+    }
+
+    .pos-red {
+      color: var(--red);
+    }
+
+    /* LISTA DE COMPRAS (LOTES) NO MODAL DE POSIÇÃO */
+    .lots-list {
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      max-height: 220px;
+      overflow-y: auto;
+      font-size: 0.8rem;
+    }
+
+    .lots-empty {
+      padding: 10px 12px;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+    }
+
+    .lot-row {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr 28px;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border-color);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lot-row:last-child {
+      border-bottom: none;
+    }
+
+    .lot-total {
+      background-color: var(--bg-surface);
+    }
+
+    .lot-remove {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 2px;
+    }
+
+    .lot-remove:hover {
+      color: var(--red);
+    }
+
+    .lot-add {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 1fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+
+    @media (max-width: 520px) {
+      .lot-add {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .btn-action.position-set {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* BADGE DE ALERTA NO CARD */
+    .alert-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      background: var(--amber-bg);
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
+      width: fit-content;
+    }
+
+    .alert-pill.triggered {
+      background: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+      border-color: rgba(239, 68, 68, 0.4);
+      animation: pulseAlertPill 1s infinite alternate;
+    }
+
+    @keyframes pulseAlertPill {
+      from { transform: scale(1); }
+      to { transform: scale(1.03); }
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-color);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-action {
+      background: none;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 0.72rem;
+      padding: 3px 7px;
+      border-radius: 5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      text-decoration: none;
+    }
+
+    .btn-action:hover {
+      background-color: var(--bg-surface);
+      color: var(--accent);
+      border-color: var(--border-color);
+    }
+
+    .btn-action.alert-active {
+      color: var(--amber);
+      background-color: var(--amber-bg);
+      border-color: var(--amber-border);
+    }
+
+    /* MODAL */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: var(--modal-overlay);
+      backdrop-filter: blur(4px);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.15s ease-out;
+    }
+
+    .modal {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 420px;
+      padding: 22px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-header h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 1.25rem;
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .modal-close:hover {
+      color: var(--text-primary);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    /* TOAST NOTIFICATION */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      padding: 10px 16px;
+      border-radius: 8px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 1000;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+      font-size: 0.82rem;
+      font-weight: 500;
+      max-width: 380px;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    footer {
+      text-align: center;
+      padding: 20px 0 6px;
+      border-top: 1px solid var(--border-color);
+      color: var(--text-muted);
+      font-size: 0.75rem;
+    }
+
+    @media (max-width: 768px) {
+      body {
+        padding: 14px;
+      }
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .header-controls {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .assets-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ABAS: COTAÇÕES / ANÁLISE */
+    .view-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .view-tab {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-secondary);
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 8px 14px;
+      cursor: pointer;
+      margin-bottom: -1px;
+    }
+
+    .view-tab:hover {
+      color: var(--text-primary);
+    }
+
+    .view-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    /* ANÁLISE (aba "📊 Análise") */
+    .analysis-intro {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .analysis-intro .an-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .analysis-intro select {
+      width: auto;
+      padding: 4px 6px;
+      font-size: 0.75rem;
+    }
+
+    .analysis-overview .summary-note {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .analysis-overview {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .alloc-bar {
+      display: flex;
+      height: 10px;
+      border-radius: 5px;
+      overflow: hidden;
+      background: var(--bg-surface);
+      margin: 6px 0 4px;
+    }
+
+    .alloc-bar span {
+      display: block;
+      height: 100%;
+    }
+
+    .alloc-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+    }
+
+    .alloc-legend i {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      margin-right: 4px;
+    }
+
+    .analysis-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .an-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .an-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .an-score {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 64px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+    }
+
+    .an-score strong {
+      font-size: 1.35rem;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .an-score span {
+      font-size: 0.62rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .an-score.good { border-color: var(--green-border); background: var(--green-bg); }
+    .an-score.good strong { color: var(--green); }
+    .an-score.mid { border-color: var(--amber-border); background: var(--amber-bg); }
+    .an-score.mid strong { color: var(--amber); }
+    .an-score.bad { border-color: var(--red-border); background: var(--red-bg); }
+    .an-score.bad strong { color: var(--red); }
+
+    .an-verdict {
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: var(--text-primary);
+    }
+
+    .an-verdict b {
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .an-spark {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+    }
+
+    .an-spark svg {
+      flex: 1;
+      height: 36px;
+      min-width: 0;
+    }
+
+    .an-indicators {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .an-ind {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: var(--bg-surface);
+      border-left: 3px solid var(--border-color);
+      font-size: 0.74rem;
+      cursor: help;
+    }
+
+    .an-ind .an-ind-label {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .an-ind .an-ind-val {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .an-ind.good { border-left-color: var(--green); }
+    .an-ind.mid { border-left-color: var(--amber); }
+    .an-ind.bad { border-left-color: var(--red); }
+
+    .an-lists {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      font-size: 0.75rem;
+      line-height: 1.45;
+    }
+
+    .an-lists ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .an-lists .an-list-title {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .an-foot {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-color);
+      padding-top: 8px;
+    }
+
+    .an-disclaimer {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-align: center;
+      margin: -12px 0 24px;
+      line-height: 1.5;
+    }
+
+    /* CELULAR / APLICATIVO INSTALADO */
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    @media (display-mode: standalone) {
+      /* respeita o entalhe e a barra de gestos quando aberto como app */
+      body {
+        padding-top: max(14px, env(safe-area-inset-top));
+        padding-bottom: max(14px, env(safe-area-inset-bottom));
+        padding-left: max(14px, env(safe-area-inset-left));
+        padding-right: max(14px, env(safe-area-inset-right));
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+      .summary-bar .summary-title {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        flex-basis: 100%;
+      }
+      .summary-bar .pulse-card,
+      .pulse-bar .pulse-card {
+        flex: 1 1 calc(50% - 10px);
+        min-width: 0;
+      }
+      .pulse-bar {
+        grid-template-columns: 1fr 1fr;
+      }
+      .header-controls {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      /* evita o zoom automático do iPhone ao tocar em campos */
+      input, select, textarea {
+        font-size: 16px !important;
+      }
+      .btn, .btn-action {
+        min-height: 40px;
+      }
+      .analysis-grid {
+        grid-template-columns: 1fr;
+      }
+      .an-indicators {
+        grid-template-columns: 1fr;
+      }
+      .view-tab {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- HEADER -->
+    <header>
+      <div class="brand-section">
+        <div class="logo-badge">PB<sup>3</sup></div>
+        <div class="header-titles">
+          <h1>
+            Cotações em Tempo Real
+            <span id="market-status" class="market-pill closed">
+              <span class="pulse-dot"></span>
+              <span id="market-text">Mercado Fechado</span>
+            </span>
+          </h1>
+          <p id="header-subtitle">Monitoramento ativo via Brapi &bull; GOLD11, EQTL3, XPML11, KIVO11, KNCR11, GGRC11, AGRX11</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <button id="btn-refresh" class="btn btn-primary" title="Atualizar cotações agora">
+          <svg id="refresh-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+          </svg>
+          <span id="btn-refresh-text">Atualizar</span>
+        </button>
+
+        <button id="btn-settings-toggle" class="btn btn-icon" title="Configurações de API e Auto-Refresh">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+
+        <button id="btn-theme-toggle" class="btn btn-icon" title="Alternar Modo Escuro / Claro">
+          <span id="theme-icon">🌙</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- SETTINGS DRAWER -->
+    <div id="settings-drawer" class="settings-drawer">
+      <div class="settings-grid">
+        <div class="form-group">
+          <label for="brapi-token">
+            Token da API Brapi.dev (Ativo)
+            <a href="https://brapi.dev/dashboard" target="_blank" rel="noopener">Painel Brapi ↗</a>
+          </label>
+          <input type="text" id="brapi-token" class="input-field" placeholder="Token Brapi...">
+        </div>
+
+        <div class="form-group">
+          <label for="auto-refresh-interval">Atualização Automática</label>
+          <select id="auto-refresh-interval" class="select-field">
+            <option value="0">Desativada (Atualizar apenas no botão)</option>
+            <option value="30">A cada 30 segundos</option>
+            <option value="60" selected>A cada 1 minuto</option>
+            <option value="300">A cada 5 minutos</option>
+            <option value="3600">A cada 1 hora</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="data-source">Fonte dos Dados</label>
+          <select id="data-source" class="select-field">
+            <option value="auto">Yahoo nas cotações, Brapi só na Análise (1x/dia)</option>
+            <option value="brapi">Somente Brapi (gasta a cota mensal rápido)</option>
+          </select>
+        </div>
+
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button id="btn-save-settings" class="btn btn-primary" style="flex: 1;">Salvar Configurações</button>
+          <button id="btn-test-desktop-alert" class="btn" style="border-color: var(--amber-border); color: var(--amber);" title="Dispara uma notificação no Windows e abre o popup de teste">🔔 Testar no Notebook</button>
+          <button id="btn-reset-baseline" class="btn" title="Restaurar valores padrão">Resetar</button>
+        </div>
+
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button id="btn-export-backup" class="btn" style="flex: 1;" title="Baixa um arquivo .json com ativos adicionados, posições e alertas">⬇ Exportar backup</button>
+          <button id="btn-import-backup" class="btn" style="flex: 1;" title="Restaura um arquivo de backup .json">⬆ Importar backup</button>
+          <input type="file" id="import-backup-file" accept=".json,application/json" style="display: none;">
+        </div>
+      </div>
+
+      <form id="add-asset-form" style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-color);">
+        <div class="settings-grid">
+          <div class="form-group">
+            <label for="new-ticker">Adicionar novo ativo (código)</label>
+            <input type="text" id="new-ticker" class="input-field" placeholder="Ex: DVFF11" maxlength="8" autocomplete="off" required>
+          </div>
+          <div class="form-group">
+            <label for="new-category">Tipo</label>
+            <select id="new-category" class="select-field">
+              <option value="FII">FII (Fundo Imobiliário)</option>
+              <option value="Fiagro">Fiagro</option>
+              <option value="Ação">Ação</option>
+              <option value="ETF">ETF</option>
+            </select>
+          </div>
+          <div>
+            <button type="submit" id="btn-add-asset" class="btn btn-primary">+ Adicionar Ativo</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- RESUMO DA CARTEIRA: aplicado e proventos recebidos no período (dados do botão "💼 Posição") -->
+    <section class="summary-bar" aria-label="Resumo da carteira">
+      <div class="summary-title">
+        <span>💼 Minha Carteira</span>
+        <select id="summary-period" class="select-field" title="Período do resumo">
+          <option value="all">Desde o início</option>
+          <option value="month">Mês atual</option>
+          <option value="year">Ano atual</option>
+          <option value="12m">Últimos 12 meses</option>
+        </select>
+      </div>
+      <div class="pulse-card">
+        <span class="pulse-label">Total Aplicado</span>
+        <span class="pulse-val" id="sum-invested">R$ 0,00</span>
+        <span class="summary-note" id="sum-invested-note"></span>
+      </div>
+      <div class="pulse-card">
+        <span class="pulse-label">Valor Atual</span>
+        <span class="pulse-val" id="sum-current">R$ 0,00</span>
+        <span class="summary-note" id="sum-current-note"></span>
+      </div>
+      <div class="pulse-card">
+        <span class="pulse-label">Proventos Recebidos</span>
+        <span class="pulse-val" style="color: var(--green);" id="sum-received">R$ 0,00</span>
+        <span class="summary-note" id="sum-received-note"></span>
+      </div>
+      <div class="pulse-card">
+        <span class="pulse-label">A Receber</span>
+        <span class="pulse-val" id="sum-upcoming">R$ 0,00</span>
+        <span class="summary-note" id="sum-upcoming-note"></span>
+      </div>
+      <div class="pulse-card" title="Variação das compras com preço somada aos proventos recebidos no período">
+        <span class="pulse-label">Proventos × Perdas</span>
+        <span class="pulse-val" id="sum-total">R$ 0,00</span>
+        <span class="summary-note" id="sum-total-note"></span>
+      </div>
+    </section>
+
+    <!-- PAINEL DE MERCADO -->
+    <section class="market-ticker" aria-label="Painel de indicadores de mercado">
+      <div class="ticker-label">📊 Mercado</div>
+      <div class="ticker-viewport">
+        <div id="ticker-track" class="ticker-track"><span class="ticker-empty">Carregando indicadores de mercado...</span></div>
+      </div>
+    </section>
+
+    <!-- ABAS -->
+    <nav class="view-tabs" role="tablist" aria-label="Seções do painel">
+      <button type="button" class="view-tab active" id="tab-quotes" data-view="quotes" role="tab">📈 Cotações</button>
+      <button type="button" class="view-tab" id="tab-analysis" data-view="analysis" role="tab">📊 Análise</button>
+    </nav>
+
+    <!-- ANÁLISE: indicadores fundamentalistas e parecer por regras (renderAnalysis) -->
+    <section id="analysis-view" style="display: none;" aria-label="Análise dos ativos">
+      <div class="analysis-intro">
+        <span id="analysis-context">Carregando contexto de mercado...</span>
+        <div class="an-controls">
+          <select id="analysis-sort" class="select-field" title="Ordenar fichas">
+            <option value="score">Ordenar por nota</option>
+            <option value="weight">Ordenar por peso na carteira</option>
+            <option value="list">Ordem da lista</option>
+          </select>
+          <button type="button" id="btn-reload-fundamentals" class="btn" title="Busca de novo os indicadores de todos os ativos (normalmente são buscados uma vez por dia)">↻ Recarregar indicadores</button>
+        </div>
+      </div>
+      <div id="analysis-overview" class="analysis-overview"></div>
+      <div id="analysis-grid" class="analysis-grid"></div>
+      <p class="an-disclaimer">
+        Avaliação automática por regras fixas sobre dados públicos (Brapi, B3, Banco Central). Não é recomendação de compra ou venda
+        nem substitui a análise de um profissional certificado. Indicadores podem estar desatualizados ou incompletos, principalmente em Fiagros e ETFs.
+      </p>
+    </section>
+
+    <div id="quotes-view">
+    <!-- MARKET PULSE -->
+    <div class="pulse-bar">
+      <div class="pulse-card">
+        <span class="pulse-label">Ativos Rastreados</span>
+        <span class="pulse-val" id="pulse-total">6</span>
+      </div>
+      <div class="pulse-card">
+        <span class="pulse-label">Em Alta</span>
+        <span class="pulse-val" style="color: var(--green);" id="pulse-up">0</span>
+      </div>
+      <div class="pulse-card">
+        <span class="pulse-label">Em Baixa</span>
+        <span class="pulse-val" style="color: var(--red);" id="pulse-down">0</span>
+      </div>
+      <div class="pulse-card">
+        <span class="pulse-label">Maior Alta</span>
+        <span class="pulse-val" style="color: var(--green);" id="pulse-best">-</span>
+      </div>
+      <div class="pulse-card">
+        <span class="pulse-label">Maior Queda</span>
+        <span class="pulse-val" style="color: var(--red);" id="pulse-worst">-</span>
+      </div>
+      <div class="pulse-card">
+        <span class="pulse-label">Alertas Configurados</span>
+        <span class="pulse-val" style="color: var(--amber);" id="pulse-alerts">0</span>
+      </div>
+    </div>
+
+    <!-- CARDS GRID -->
+    <main id="assets-grid" class="assets-grid"></main>
+    </div>
+  </div>
+
+  <!-- POPUP DE AVISO: ALVO ATINGIDO (DESTAQUE) -->
+  <div id="target-reached-modal" class="modal-backdrop">
+    <div class="modal" style="max-width: 460px; border: 2px solid var(--amber); box-shadow: 0 0 35px rgba(245, 158, 11, 0.45); text-align: center;">
+      <div style="font-size: 2.5rem; margin-bottom: 4px; animation: pulseAlertPill 1s infinite alternate;">🎯</div>
+      <h2 style="font-size: 1.35rem; font-weight: 800; color: var(--amber); margin-bottom: 4px;">ALVO ATINGIDO!</h2>
+      <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 16px;">Um ativo monitorado na B3 acabou de atingir a meta estipulada.</p>
+
+      <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 12px; padding: 14px; margin-bottom: 18px; text-align: left;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <img id="reached-logo" src="" alt="" class="asset-logo" style="width: 26px; height: 26px;">
+            <div>
+              <div style="font-size: 1.2rem; font-weight: 800;" id="reached-ticker">--</div>
+              <div style="font-size: 0.75rem; color: var(--text-secondary);" id="reached-name">--</div>
+            </div>
+          </div>
+          <span class="badge" id="reached-badge">Ação</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; border-top: 1px solid var(--border-color); padding-top: 10px;">
+          <div>
+            <div style="font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Cotação Atual</div>
+            <div style="font-size: 1.3rem; font-weight: 800; color: var(--text-primary);" id="reached-price">R$ --</div>
+          </div>
+          <div>
+            <div style="font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Alvo Configurado</div>
+            <div style="font-size: 1.1rem; font-weight: 700; color: var(--amber);" id="reached-target">≥ R$ --</div>
+          </div>
+        </div>
+
+        <div style="margin-top: 10px; padding: 6px 10px; background: rgba(245, 158, 11, 0.12); border-radius: 6px; font-size: 0.78rem; font-weight: 600; color: var(--amber); display: flex; justify-content: space-between;">
+          <span>Variação da Cotação:</span>
+          <span id="reached-diff">+0,00% vs Alvo</span>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 8px; justify-content: center;">
+        <button type="button" id="reached-btn-close" class="btn" style="flex: 1; padding: 8px 14px;">Ciente / Fechar</button>
+        <button type="button" id="reached-btn-edit" class="btn btn-primary" style="flex: 1; padding: 8px 14px;">Ajustar Nova Meta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIGURAÇÃO DE ALERTA -->
+  <div id="alert-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="alert-modal-title">Configurar Alerta de Preço</h3>
+        <button id="alert-modal-btn-close" class="modal-close">&times;</button>
+      </div>
+      <form id="alert-form">
+        <input type="hidden" id="alert-ticker">
+        
+        <div style="margin-bottom: 14px; font-size: 0.82rem; color: var(--text-secondary); background: var(--bg-surface); padding: 8px 12px; border-radius: 8px;">
+          Ativo: <strong id="alert-ticker-name" style="color: var(--text-primary);">--</strong> | Cotação Atual: <strong id="alert-current-price" style="color: var(--text-primary);">--</strong>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label for="alert-condition">Disparar Alerta Quando:</label>
+          <select id="alert-condition" class="select-field" required>
+            <option value="gte">Preço for Maior ou Igual a (≥) - Resistência / Venda</option>
+            <option value="lte">Preço for Menor ou Igual a (≤) - Suporte / Compra</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label for="alert-target-price">Preço Alvo Desejado (R$)</label>
+          <input type="number" step="0.01" id="alert-target-price" class="input-field" placeholder="Ex: 40.50" required>
+          <div id="alert-preview-diff" style="margin-top: 6px; font-size: 0.75rem; font-weight: 600; min-height: 18px;"></div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 16px;">
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; text-transform: none; font-size: 0.82rem; font-weight: 500;">
+            <input type="checkbox" id="alert-active" checked style="width: 15px; height: 15px; cursor: pointer;">
+            Ativar monitoramento deste alerta
+          </label>
+        </div>
+
+        <div class="modal-footer" style="justify-content: space-between;">
+          <button type="button" id="alert-btn-remove" class="btn" style="color: var(--red); border-color: var(--red-border);">Remover Alerta</button>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" id="alert-btn-cancel" class="btn">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Salvar Alerta</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL DE POSIÇÃO (COMPRAS EM LOTES: QUANTIDADE, DATA E PREÇO OPCIONAL) -->
+  <div id="position-modal" class="modal-backdrop">
+    <div class="modal" style="max-width: 520px;">
+      <div class="modal-header">
+        <h3 id="position-modal-title">Minha Posição</h3>
+        <button id="position-modal-btn-close" class="modal-close">&times;</button>
+      </div>
+      <form id="position-form">
+        <input type="hidden" id="position-ticker">
+        <p id="position-asset-name" style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 10px;"></p>
+
+        <div id="lots-list" class="lots-list"></div>
+
+        <div class="lot-add">
+          <div class="form-group">
+            <label for="lot-qty" id="lot-qty-label">Quantidade</label>
+            <input type="number" step="1" min="1" id="lot-qty" class="input-field" placeholder="Ex: 10">
+          </div>
+          <div class="form-group">
+            <label for="lot-date">Data da compra</label>
+            <input type="date" id="lot-date" class="input-field">
+          </div>
+          <div class="form-group">
+            <label for="lot-price">Preço pago (opcional)</label>
+            <input type="number" step="0.01" min="0" id="lot-price" class="input-field" placeholder="R$">
+          </div>
+          <button type="button" id="lot-btn-add" class="btn" title="Adicionar esta compra à lista">+ Adicionar</button>
+        </div>
+
+        <p style="font-size: 0.72rem; color: var(--text-muted); margin: 10px 0;">
+          Registre cada compra separadamente. Cada provento conta só as cotas que você já tinha na data com daquele pagamento.
+        </p>
+        <div id="position-preview" style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 4px; line-height: 1.5;"></div>
+
+        <div class="modal-footer" style="justify-content: space-between;">
+          <button type="button" id="position-btn-remove" class="btn" style="color: var(--red); border-color: var(--red-border);">Apagar Posição</button>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" id="position-btn-cancel" class="btn">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Salvar Posição</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+  <!-- MODAL DE EDIÇÃO MANUAL -->
+  <div id="edit-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-title">Editar Cotação</h3>
+        <button id="modal-btn-close" class="modal-close">&times;</button>
+      </div>
+      <form id="edit-form">
+        <input type="hidden" id="edit-ticker">
+        
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label for="edit-price">Preço Atual (R$)</label>
+          <input type="number" step="0.01" id="edit-price" class="input-field" required>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label for="edit-change-pct">Variação (%)</label>
+          <input type="number" step="0.01" id="edit-change-pct" class="input-field" required>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+          <div class="form-group">
+            <label for="edit-min">Mínima (R$)</label>
+            <input type="number" step="0.01" id="edit-min" class="input-field">
+          </div>
+          <div class="form-group">
+            <label for="edit-max">Máxima (R$)</label>
+            <input type="number" step="0.01" id="edit-max" class="input-field">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="modal-btn-cancel" class="btn">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Alteração</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast"></div>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>Painel de Cotações B3 &bull; Integração Direta via Brapi API &bull; Monitoramento Ativo</p>
+  </footer>
+
+  <script>
+    // CHAVE DA BRAPI FORNECIDA PELO USUÁRIO
+    const BRAPI_TOKEN_DEFAULT = ""; // cópia publicada: informe o token na engrenagem
+
+    // BASELINE DE DADOS REAIS DA B3 COM LOGOS OFICIAIS
+    // Versão publicada (data-pwa="1", gerada por publicar.ps1): começa sem ativos e mantém todos os ativos
+    // salvos (vindos do backup ou adicionados na engrenagem), todos removíveis. No PC vale BASELINE_ASSETS.
+    const EMPTY_START = document.documentElement.dataset.pwa === '1';
+    const startAssets = () => (EMPTY_START ? [] : JSON.parse(JSON.stringify(BASELINE_ASSETS)));
+
+    const BASELINE_ASSETS = [
+      {
+        ticker: "GOLD11",
+        name: "Trend ETF LBMA Ouro",
+        category: "ETF",
+        price: 23.41,
+        changePercent: 1.25,
+        changeValue: 0.29,
+        min: 23.25,
+        max: 23.43,
+        prevClose: 23.40,
+        logoUrl: "https://icons.brapi.dev/icons/GOLD11.svg",
+        updatedAt: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+      },
+      {
+        ticker: "EQTL3",
+        name: "Equatorial Energia S.A.",
+        category: "Ação",
+        price: 39.26,
+        changePercent: 0.23,
+        changeValue: 0.09,
+        min: 38.90,
+        max: 39.45,
+        prevClose: 39.26,
+        logoUrl: "https://icons.brapi.dev/icons/EQTL3.svg",
+        updatedAt: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+      },
+      {
+        ticker: "XPML11",
+        name: "XP Malls FII",
+        category: "FII",
+        price: 99.90,
+        changePercent: -1.48,
+        changeValue: -1.50,
+        min: 99.60,
+        max: 101.99,
+        prevClose: 101.40,
+        logoUrl: "https://icons.brapi.dev/icons/XPML11.svg",
+        updatedAt: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+      },
+      {
+        ticker: "KIVO11",
+        name: "Kilima Volkano Recebíveis",
+        category: "FII",
+        price: 53.08,
+        changePercent: -0.21,
+        changeValue: -0.11,
+        min: 53.02,
+        max: 53.18,
+        prevClose: 53.07,
+        logoUrl: "https://icons.brapi.dev/icons/KIVO11.svg",
+        updatedAt: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+      },
+      {
+        ticker: "KNCR11",
+        name: "Kinea Rendimentos Imob.",
+        category: "FII",
+        price: 106.10,
+        changePercent: 0.14,
+        changeValue: 0.15,
+        min: 105.65,
+        max: 106.21,
+        prevClose: 105.95,
+        logoUrl: "https://icons.brapi.dev/icons/KNCR11.svg",
+        updatedAt: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+      },
+      {
+        ticker: "GGRC11",
+        name: "GGR Covepi Renda Imob.",
+        category: "FII",
+        price: 9.02,
+        changePercent: -0.77,
+        changeValue: -0.07,
+        min: 9.00,
+        max: 9.07,
+        prevClose: 9.09,
+        logoUrl: "https://icons.brapi.dev/icons/GGRC11.svg",
+        updatedAt: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+      },
+      {
+        ticker: "AGRX11",
+        name: "Exes Recebíveis do Agronegócio",
+        category: "FII",
+        siPath: "fiagros",
+        price: 0.00,
+        changePercent: 0.00,
+        changeValue: 0.00,
+        min: 0.00,
+        max: 0.00,
+        prevClose: 0.00,
+        logoUrl: "https://icons.brapi.dev/icons/AGRX11.svg",
+        updatedAt: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+      }
+    ];
+
+    // ESTADO DA APLICAÇÃO
+    let assets = [];
+    let alerts = {};
+    let positions = {}; // { TICKER: { lots: [{ id, qty, date: 'AAAA-MM-DD', price }] } } em b3_positions
+    let autoRefreshTimer = null;
+
+    // WEB AUDIO BEEP SUTIL PARA ALERTA
+    const playAlertSound = () => {
+      try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        const ctx = new AudioContext();
+        
+        const osc1 = ctx.createOscillator();
+        const gain1 = ctx.createGain();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(587.33, ctx.currentTime);
+        gain1.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain1.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc1.connect(gain1);
+        gain1.connect(ctx.destination);
+        osc1.start();
+        osc1.stop(ctx.currentTime + 0.35);
+
+        const osc2 = ctx.createOscillator();
+        const gain2 = ctx.createGain();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(880, ctx.currentTime + 0.12);
+        gain2.gain.setValueAtTime(0.18, ctx.currentTime + 0.12);
+        gain2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
+        osc2.connect(gain2);
+        gain2.connect(ctx.destination);
+        osc2.start(ctx.currentTime + 0.12);
+        osc2.stop(ctx.currentTime + 0.55);
+      } catch (e) {
+        console.warn('Áudio não inicializado:', e);
+      }
+    };
+
+    // FORMATAÇÃO EM MOEDA BRASILEIRA
+    const formatBRL = (num) => {
+      if (num === null || num === undefined || isNaN(num)) return "R$ --,--";
+      return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    };
+
+    // LINHA DE PROVENTOS NO CARD (valor por cota/ação, data e tipo)
+    const dividendHtml = (asset) => {
+      const d = asset.lastDividend;
+      const value = d
+        ? d.value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 4 })
+        : (d === null ? 'Sem registro' : '--');
+      const date = d ? d.date.split('-').reverse().join('/') : '--/--/----';
+      const dateLabel = d && d.kind === 'ex' ? 'Data Ex' : 'Pago em';
+      const dateHint = d && d.kind === 'ex'
+        ? 'Data ex do último provento (fonte Yahoo; a data de pagamento não está disponível)'
+        : 'Data de pagamento do último provento';
+      const label = d && d.label ? String(d.label).trim() : '';
+      const kind = !label ? '--' : (/^jcp$/i.test(label) ? 'JCP' : label.charAt(0).toUpperCase() + label.slice(1).toLowerCase());
+      return `
+              <div class="metric-item" title="Valor do último provento por ${asset.category === 'Ação' ? 'ação' : 'cota'}">
+                <span class="metric-label">Últ. Provento</span>
+                <span class="metric-value">${value}</span>
+              </div>
+              <div class="metric-item" title="${dateHint}">
+                <span class="metric-label">${dateLabel}</span>
+                <span class="metric-value">${date}</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-label">Tipo</span>
+                <span class="metric-value">${kind}</span>
+              </div>
+              ${magicNumberHtml(asset)}`;
+    };
+
+    // NÚMERO MÁGICO: quantas cotas/ações fazem um pagamento de provento comprar 1 cota/ação nova
+    // (preço atual ÷ último provento, arredondado para cima)
+    const magicNumberHtml = (asset) => {
+      const d = asset.lastDividend;
+      const unit = asset.category === 'Ação' ? 'ações' : 'cotas';
+      if (!d || !(d.value > 0) || !(asset.price > 0)) {
+        return `
+              <div class="metric-item magic-row" title="Precisa de preço e de um provento registrado">
+                <span class="metric-label">Nº Mágico</span>
+                <span class="metric-value">--</span>
+              </div>`;
+      }
+      const qty = Math.ceil(asset.price / d.value);
+      const cost = qty * asset.price;
+      const hint = `${formatBRL(asset.price)} ÷ ${formatBRL(d.value)} = ${(asset.price / d.value).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} → ${qty} ${unit}. `
+        + `Com ${qty} ${unit}, um pagamento igual ao último (${formatBRL(qty * d.value)}) compra 1 ${asset.category === 'Ação' ? 'ação' : 'cota'} nova.`;
+      return `
+              <div class="metric-item magic-row" title="${hint}">
+                <span class="metric-label">Nº Mágico</span>
+                <span class="metric-value">${qty.toLocaleString('pt-BR')} ${unit} <span class="magic-cost">· investimento de ${formatBRL(cost)}</span></span>
+              </div>`;
+    };
+
+    // MINHA POSIÇÃO: compras em lotes (b3_positions) → proventos recebidos, preço médio e meta do número mágico.
+    // positions[TICKER] = { lots: [{ id, qty, date: 'AAAA-MM-DD', price: número | null }] }
+    // Cada provento conta só as cotas dos lotes comprados até a data com daquele pagamento.
+    const positionLots = (pos) => (pos && Array.isArray(pos.lots) ? pos.lots : [])
+      .filter(l => l.qty > 0 && l.date)
+      .slice()
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    const computePosition = (asset, pos) => {
+      const today = todayISO();
+      const lots = positionLots(pos);
+      const totalQty = lots.reduce((acc, l) => acc + l.qty, 0);
+      const firstDate = lots.length ? lots[0].date : null;
+      const history = asset.dividendHistory || [];
+
+      // cotas com direito a cada provento = soma dos lotes comprados até a data com
+      const qtyFor = (d) => lots.reduce((acc, l) => acc + (isEligible(d, l.date) ? l.qty : 0), 0);
+      let received = 0, paidCount = 0, upcoming = 0, upcomingCount = 0, nextPay = null;
+      history.forEach(d => {
+        const q = qtyFor(d);
+        if (!q) return;
+        if (dividendDate(d) <= today) {
+          received += q * d.value;
+          paidCount++;
+        } else {
+          upcoming += q * d.value;
+          upcomingCount++;
+          if (!nextPay || dividendDate(d) < nextPay) nextPay = dividendDate(d);
+        }
+      });
+
+      // histórico mais antigo disponível: se a 1ª compra for anterior, o total recebido pode estar incompleto
+      const oldest = history.length ? dividendDate(history[history.length - 1]) : null;
+      const partial = !!oldest && !!firstDate && firstDate < oldest;
+
+      // preço médio só com os lotes que têm preço informado
+      const priced = lots.filter(l => l.price > 0);
+      const pricedQty = priced.reduce((acc, l) => acc + l.qty, 0);
+      const avgPrice = pricedQty ? priced.reduce((acc, l) => acc + l.qty * l.price, 0) / pricedQty : null;
+
+      const last = asset.lastDividend;
+      const magic = last && last.value > 0 && asset.price > 0 ? Math.ceil(asset.price / last.value) : null;
+      const missing = magic !== null ? Math.max(0, magic - totalQty) : null;
+
+      return {
+        lots,
+        totalQty,
+        firstDate,
+        received,
+        paidCount,
+        upcoming,
+        upcomingCount,
+        nextPay,
+        avgPrice,
+        avgPriceAll: pricedQty === totalQty, // todos os lotes com preço
+        perPayment: last ? totalQty * last.value : null,
+        magic,
+        missing,
+        missingCost: missing !== null ? missing * asset.price : null,
+        progress: magic ? Math.min(100, (totalQty / magic) * 100) : 0,
+        partial,
+        oldest,
+        hasHistory: history.length > 0
+      };
+    };
+
+    const positionHtml = (asset) => {
+      const pos = positions[asset.ticker];
+      const c = computePosition(asset, pos);
+      if (!c.totalQty) return '';
+      const isStock = asset.category === 'Ação';
+      const unit = isStock ? 'ações' : 'cotas';
+      const one = isStock ? '1 ação' : '1 cota';
+      const goal = isStock ? `${one} por pagamento` : `${one}/mês`;
+      const nLots = c.lots.length;
+
+      let receivedLine;
+      if (!c.hasHistory) {
+        receivedLine = `<span class="pos-muted">Sem histórico de proventos${asset.dividendCheckedOn ? '' : ' (clique em Atualizar)'}</span>`;
+      } else {
+        receivedLine = `Recebido: <strong class="pos-green">${formatBRL(c.received)}</strong> em ${c.paidCount} pagamento${c.paidCount === 1 ? '' : 's'}`;
+        if (c.upcomingCount) receivedLine += ` · A receber: <strong>${formatBRL(c.upcoming)}</strong>${c.nextPay ? ` em ${isoToBR(c.nextPay)}` : ''}`;
+        if (c.partial) receivedLine += `<br><span class="pos-muted">⚠ Histórico disponível só a partir de ${isoToBR(c.oldest)}: o total pode ser maior.</span>`;
+      }
+
+      let avgLine = '';
+      if (c.avgPrice !== null) {
+        const diff = ((asset.price - c.avgPrice) / c.avgPrice) * 100;
+        avgLine = `<span class="pos-muted">Preço médio ${formatBRL(c.avgPrice)}${c.avgPriceAll ? '' : ' (só lotes com preço)'} · </span>`
+          + `<span class="${diff >= 0 ? 'pos-green' : 'pos-red'}">${formatPct(diff)} vs atual</span>`;
+      }
+
+      let goalLine;
+      if (c.magic === null) {
+        goalLine = `<span class="pos-muted">Meta ${goal}: sem provento para calcular</span>`;
+      } else if (c.missing === 0) {
+        goalLine = `<span class="pos-green">✓ Meta ${goal} atingida</span> <span class="pos-muted">(precisa de ${c.magic.toLocaleString('pt-BR')})</span>`;
+      } else {
+        goalLine = `Meta ${goal}: faltam <strong>${c.missing.toLocaleString('pt-BR')} ${unit}</strong> (${formatBRL(c.missingCost)})`;
+      }
+
+      const perPayment = c.perPayment !== null
+        ? `<span class="pos-muted">Rende ${formatBRL(c.perPayment)} por pagamento (${(c.perPayment / asset.price).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} de ${one.slice(2)})</span>`
+        : '';
+
+      const lotsHint = c.lots.map(l => `${l.qty} em ${isoToBR(l.date)}${l.price > 0 ? ` a ${formatBRL(l.price)}` : ''}`).join('; ');
+
+      return `
+            <div class="position-box" title="Compras: ${lotsHint}">
+              <div class="pos-head">
+                <span>💼 <strong>${c.totalQty.toLocaleString('pt-BR')} ${unit}</strong> desde ${isoToBR(c.firstDate)}${nLots > 1 ? ` <span class="pos-muted">(${nLots} compras)</span>` : ''}</span>
+                <span class="pos-muted">${formatBRL(c.totalQty * asset.price)} hoje</span>
+              </div>
+              ${avgLine ? `<div>${avgLine}</div>` : ''}
+              <div>${receivedLine}</div>
+              ${perPayment ? `<div>${perPayment}</div>` : ''}
+              <div>${goalLine}</div>
+              ${c.magic !== null ? `<div class="pos-bar" title="${c.totalQty} de ${c.magic} ${unit}"><span style="width: ${c.progress.toFixed(1)}%"></span></div>` : ''}
+            </div>`;
+    };
+
+    // RESUMO DA CARTEIRA (faixa do topo)
+    // Período escolhido em #summary-period (b3_summary_period). Aplicado e valor atual contam os lotes
+    // comprados no período; proventos recebidos contam os pagamentos do período sobre todos os lotes.
+    const summaryPeriodStart = (period) => {
+      const today = todayISO();
+      if (period === 'month') return today.slice(0, 8) + '01';
+      if (period === 'year') return today.slice(0, 5) + '01-01';
+      if (period === '12m') {
+        const d = new Date();
+        d.setFullYear(d.getFullYear() - 1);
+        return isoDate(d);
+      }
+      return '0000-00-00';
+    };
+
+    const renderPortfolioSummary = () => {
+      const sel = document.getElementById('summary-period');
+      if (!sel) return;
+      const period = sel.value;
+      const start = summaryPeriodStart(period);
+      const today = todayISO();
+
+      let invested = 0, unpricedLots = 0, current = 0, currentPriced = 0, holdings = 0;
+      let received = 0, paidCount = 0, upcoming = 0, nextPay = null, partial = false;
+
+      assets.forEach(asset => {
+        const lots = positionLots(positions[asset.ticker]);
+        if (!lots.length) return;
+        holdings++;
+
+        lots.filter(l => l.date >= start).forEach(l => {
+          const now = l.qty * (asset.price || 0);
+          current += now;
+          if (l.price > 0) {
+            invested += l.qty * l.price;
+            currentPriced += now;
+          } else {
+            unpricedLots++;
+          }
+        });
+
+        const history = asset.dividendHistory || [];
+        const oldest = history.length ? dividendDate(history[history.length - 1]) : null;
+        if (oldest && oldest > start && lots[0].date < oldest) partial = true;
+
+        history.forEach(d => {
+          const q = lots.reduce((acc, l) => acc + (isEligible(d, l.date) ? l.qty : 0), 0);
+          if (!q) return;
+          const date = dividendDate(d);
+          if (date > today) {
+            upcoming += q * d.value;
+            if (!nextPay || date < nextPay) nextPay = date;
+          } else if (date >= start) {
+            received += q * d.value;
+            paidCount++;
+          }
+        });
+      });
+
+      const set = (id, text) => { document.getElementById(id).textContent = text; };
+      set('sum-invested', formatBRL(invested));
+      set('sum-current', formatBRL(current));
+      set('sum-received', formatBRL(received));
+      set('sum-upcoming', formatBRL(upcoming));
+
+      const totalEl = document.getElementById('sum-total');
+      totalEl.style.color = '';
+      if (!holdings) {
+        set('sum-invested-note', 'Cadastre compras no botão 💼 Posição');
+        set('sum-current-note', '');
+        set('sum-received-note', '');
+        set('sum-upcoming-note', '');
+        set('sum-total', formatBRL(0));
+        set('sum-total-note', '');
+        return;
+      }
+
+      // proventos recebidos frente à variação das compras: quanto da perda já foi coberto
+      const capital = invested > 0 ? currentPriced - invested : 0;
+      const net = capital + received;
+      set('sum-total', `${net > 0 ? '+' : ''}${formatBRL(net)}`);
+      totalEl.style.color = `var(--${net >= 0 ? 'green' : 'red'})`;
+      let totalNote;
+      if (invested <= 0) {
+        totalNote = 'informe o preço das compras para comparar';
+      } else if (capital < 0) {
+        const cover = (received / -capital) * 100;
+        totalNote = `perda ${formatBRL(-capital)} · proventos cobrem ${cover.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
+      } else {
+        totalNote = `sem perda · proventos somam ${formatPct((received / invested) * 100)} do aplicado`;
+      }
+      set('sum-total-note', totalNote);
+
+      set('sum-invested-note', unpricedLots
+        ? `${unpricedLots} compra${unpricedLots === 1 ? '' : 's'} sem preço fora da soma`
+        : 'compras no período');
+
+      const curNote = document.getElementById('sum-current-note');
+      if (invested > 0) {
+        const diff = currentPriced - invested;
+        const pct = (diff / invested) * 100;
+        curNote.innerHTML = `<span style="color: var(--${diff >= 0 ? 'green' : 'red'});">${diff >= 0 ? '+' : ''}${formatBRL(diff)} (${formatPct(pct)})</span>`;
+      } else {
+        curNote.textContent = 'na cotação de agora';
+      }
+
+      set('sum-received-note', `${paidCount} pagamento${paidCount === 1 ? '' : 's'}${partial ? ' · histórico incompleto' : ''}`);
+      set('sum-upcoming-note', nextPay ? `próximo em ${isoToBR(nextPay)}` : 'nenhum anunciado');
+    };
+
+    // FORMATAÇÃO DE VARIAÇÃO PERCENTUAL
+    const formatPct = (num) => {
+      if (num === null || num === undefined || isNaN(num)) return "0,00%";
+      const sign = num > 0 ? "+" : "";
+      return `${sign}${num.toFixed(2).replace('.', ',')}%`;
+    };
+
+    // EXIBIR TOAST
+    const showToast = (message, duration = 3500) => {
+      const toast = document.getElementById('toast');
+      toast.innerHTML = message;
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, duration);
+    };
+
+    // VERIFICAÇÃO DE HORÁRIO DE PREGÃO B3
+    const updateMarketStatus = () => {
+      const now = new Date();
+      const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+      const brTime = new Date(utc - (3600000 * 3));
+      
+      const day = brTime.getDay();
+      const hours = brTime.getHours();
+      const minutes = brTime.getMinutes();
+      const currentMinute = hours * 60 + minutes;
+
+      const openMinute = 10 * 60; // 10:00
+      const closeMinute = 17 * 60; // 17:00
+
+      const isWeekday = day >= 1 && day <= 5;
+      const isOpen = isWeekday && currentMinute >= openMinute && currentMinute < closeMinute;
+
+      const pill = document.getElementById('market-status');
+      const text = document.getElementById('market-text');
+
+      if (isOpen) {
+        pill.className = 'market-pill open';
+        text.textContent = 'Bolsa Aberta (Pregão)';
+      } else {
+        pill.className = 'market-pill closed';
+        text.textContent = isWeekday ? 'Bolsa Fechada' : 'Fim de Semana (Fechada)';
+      }
+    };
+
+    // VERIFICAR E DISPARAR ALERTAS
+    const checkAlerts = () => {
+      assets.forEach(asset => {
+        const alertConfig = alerts[asset.ticker];
+        if (!alertConfig || !alertConfig.active) return;
+
+        const isGte = alertConfig.condition === 'gte';
+        const target = alertConfig.targetPrice;
+        const reached = isGte ? (asset.price >= target) : (asset.price <= target);
+
+        if (reached) {
+          if (!alertConfig.triggered) {
+            alertConfig.triggered = true;
+
+            const symbolCond = isGte ? '≥' : '≤';
+            const varVsAlert = ((asset.price - target) / target) * 100;
+            const varSign = varVsAlert > 0 ? '+' : '';
+            const varFormatted = `${varSign}${varVsAlert.toFixed(2).replace('.', ',')}%`;
+
+            const alertMsg = `🎯 <strong>Meta Atingida:</strong> ${asset.ticker} atingiu ${formatBRL(asset.price)} (Alvo: ${symbolCond} ${formatBRL(target)} &bull; ${varFormatted} vs Alvo)!`;
+            
+            showToast(alertMsg, 7000);
+            playAlertSound();
+
+            // OPÇÃO 1: Notificação Nativa do Windows (Central de Ações, requireInteraction fixa na tela)
+            if ('Notification' in window && Notification.permission === 'granted') {
+              try {
+                const notif = new Notification(`🎯 ALVO ATINGIDO: ${asset.ticker}`, {
+                  body: `Cotação: ${formatBRL(asset.price)} | Meta: ${symbolCond} ${formatBRL(target)} (${varFormatted} vs Alvo)\nClique para abrir o painel!`,
+                  icon: asset.logoUrl || 'https://brapi.dev/favicon.ico',
+                  requireInteraction: true,
+                  tag: `b3-alert-${asset.ticker}`
+                });
+                notif.onclick = () => {
+                  window.focus();
+                  showTargetReachedModal(asset, alertConfig);
+                };
+              } catch (e) {
+                console.warn('Erro na notificação nativa:', e);
+              }
+            }
+
+            // OPÇÃO 2: Popup Modal em Destaque na Tela
+            showTargetReachedModal(asset, alertConfig);
+          }
+        } else {
+          alertConfig.triggered = false;
+        }
+      });
+
+      saveAlerts();
+    };
+
+    // ATUALIZAR BARRA DE PULSO DO MERCADO
+    const updateMarketPulse = () => {
+      document.getElementById('pulse-total').textContent = assets.length;
+      renderPortfolioSummary();
+
+      let upCount = 0;
+      let downCount = 0;
+      let best = null;
+      let worst = null;
+
+      assets.forEach(asset => {
+        if (asset.changePercent > 0) upCount++;
+        else if (asset.changePercent < 0) downCount++;
+
+        if (!best || asset.changePercent > best.changePercent) best = asset;
+        if (!worst || asset.changePercent < worst.changePercent) worst = asset;
+      });
+
+      document.getElementById('pulse-up').textContent = upCount;
+      document.getElementById('pulse-down').textContent = downCount;
+
+      if (best) {
+        document.getElementById('pulse-best').textContent = `${best.ticker} (${formatPct(best.changePercent)})`;
+      }
+      if (worst) {
+        document.getElementById('pulse-worst').textContent = `${worst.ticker} (${formatPct(worst.changePercent)})`;
+      }
+
+      const activeAlertsCount = Object.values(alerts).filter(a => a.active).length;
+      document.getElementById('pulse-alerts').textContent = activeAlertsCount;
+    };
+
+    // RENDERIZAR CARDS DOS ATIVOS
+    const renderCards = () => {
+      const grid = document.getElementById('assets-grid');
+      grid.innerHTML = '';
+
+      assets.forEach(asset => {
+        const card = document.createElement('article');
+        const alertConfig = alerts[asset.ticker];
+        const isTriggered = alertConfig && alertConfig.active && alertConfig.triggered;
+
+        card.className = `card ${isTriggered ? 'alert-triggered' : ''}`;
+        card.id = `card-${asset.ticker}`;
+
+        const isPositive = asset.changePercent > 0;
+        const isNegative = asset.changePercent < 0;
+        const varClass = isPositive ? 'positive' : (isNegative ? 'negative' : 'neutral');
+        const arrow = isPositive ? '▲' : (isNegative ? '▼' : '●');
+
+        const badgeClass = asset.category === 'Ação' ? 'badge-acao' : (asset.category === 'ETF' ? 'badge-etf' : 'badge-fii');
+
+        // Logo SVG
+        const logoImg = asset.logoUrl 
+          ? `<img src="${asset.logoUrl}" alt="${asset.ticker}" class="asset-logo" onerror="this.style.display='none'">` 
+          : '';
+
+        // Renderização do badge de alerta se configurado
+        let alertBadgeHtml = '';
+        if (alertConfig && alertConfig.active && alertConfig.targetPrice) {
+          const sym = alertConfig.condition === 'gte' ? '≥' : '≤';
+          const target = alertConfig.targetPrice;
+          const varVsAlert = ((asset.price - target) / target) * 100;
+          const varSign = varVsAlert > 0 ? '+' : '';
+          const varFormatted = `${varSign}${varVsAlert.toFixed(2).replace('.', ',')}%`;
+          const varColor = varVsAlert >= 0 ? 'var(--green)' : 'var(--red)';
+
+          if (isTriggered) {
+            alertBadgeHtml = `
+              <div class="alert-pill triggered" onclick="openAlertModal('${asset.ticker}')" title="Clique para editar alerta. Variação: ${varFormatted} vs Alvo">
+                <span>🚨</span>
+                <span>Alvo Atingido (${sym} ${formatBRL(target)}) &bull; <strong>${varFormatted}</strong> vs Alvo</span>
+              </div>
+            `;
+          } else {
+            alertBadgeHtml = `
+              <div class="alert-pill" onclick="openAlertModal('${asset.ticker}')" title="Clique para editar alerta. Variação da ação contra o alerta">
+                <span>🔔</span>
+                <span>Alvo: ${sym} ${formatBRL(target)} &bull; <strong style="color: ${varColor};">${varFormatted}</strong> vs Alvo</span>
+              </div>
+            `;
+          }
+        }
+
+        card.innerHTML = `
+          <div>
+            <div class="card-top">
+              <div class="ticker-group">
+                <div class="ticker-symbol">
+                  ${logoImg}
+                  <span>${asset.ticker}</span>
+                  <span class="badge ${badgeClass}">${asset.category}</span>
+                </div>
+                <div class="asset-name" title="${asset.name}">${asset.name}</div>
+              </div>
+              <a href="https://statusinvest.com.br/${asset.siPath || (asset.category === 'Ação' ? 'acoes' : (asset.category === 'ETF' ? 'etfs' : 'fundos-imobiliarios'))}/${asset.ticker.toLowerCase()}" 
+                 target="_blank" rel="noopener" class="btn-action" title="Ver no Status Invest">
+                ↗ Detalhes
+              </a>
+            </div>
+
+            <div class="price-row">
+              <div class="current-price">${formatBRL(asset.price)}</div>
+              <div class="variation-pill ${varClass}">
+                <span>${arrow}</span>
+                <span>${formatPct(asset.changePercent)}</span>
+              </div>
+            </div>
+
+            ${alertBadgeHtml}
+
+            <div class="metrics-box">
+              <div class="metric-item">
+                <span class="metric-label">Mín. Dia</span>
+                <span class="metric-value">${formatBRL(asset.min)}</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-label">Máx. Dia</span>
+                <span class="metric-value">${formatBRL(asset.max)}</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-label">Fech. Ant.</span>
+                <span class="metric-value">${formatBRL(asset.prevClose)}</span>
+              </div>
+              ${dividendHtml(asset)}
+            </div>
+
+            ${positionHtml(asset)}
+          </div>
+
+          <div class="card-footer">
+            <span>Atualizado às ${asset.updatedAt || '--:--'}</span>
+            <div class="card-actions">
+              <button class="btn-action ${alertConfig && alertConfig.active ? 'alert-active' : ''}" 
+                      onclick="openAlertModal('${asset.ticker}')" 
+                      title="Configurar alerta de preço">
+                🔔 ${alertConfig && alertConfig.active ? 'Alerta Ativo' : 'Alerta'}
+              </button>
+              <button class="btn-action ${positions[asset.ticker] ? 'position-set' : ''}"
+                      onclick="openPositionModal('${asset.ticker}')"
+                      title="Informar quantas ${asset.category === 'Ação' ? 'ações' : 'cotas'} você tem e a data da compra">
+                💼 Posição
+              </button>
+              <button class="btn-action"
+                      onclick="openEditModal('${asset.ticker}')"
+                      title="Ajustar cotação manualmente">
+                ✏️ Editar
+              </button>
+              ${asset.custom || EMPTY_START ? `<button class="btn-action" onclick="removeAsset('${asset.ticker}')" title="Remover ativo da lista">🗑️ Remover</button>` : ''}
+            </div>
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+
+      if (!assets.length) {
+        grid.innerHTML = `
+          <div class="pulse-card" style="grid-column: 1 / -1; text-align: center; padding: 28px 16px; gap: 8px;">
+            <strong>Nenhum ativo na lista</strong>
+            <span class="pos-muted">Importe seu backup ou adicione ativos pela engrenagem ⚙️ (Importar backup / Adicionar novo ativo).</span>
+          </div>`;
+      }
+
+      if (EMPTY_START) {
+        const sub = document.getElementById('header-subtitle');
+        if (sub) sub.textContent = assets.length
+          ? `Monitoramento ativo • ${assets.map(a => a.ticker).join(', ')}`
+          : 'Monitoramento de ações, FIIs e ETFs da B3';
+      }
+
+      updateMarketPulse();
+      if (currentView === 'analysis') renderAnalysis();
+    };
+
+    // ABA "📊 ANÁLISE": avaliação automática por regras, no estilo de um consultor.
+    // Cada indicador recebe um nível (good = 2 pontos, mid = 1, bad = 0) e um peso; a nota é
+    // pontos ÷ máximo × 10. Indicadores com nível null são só informativos e não entram na nota.
+    // Dados: asset.fundamentals (fetchBrapiFundamentals), asset.dividendHistory, marketData (Selic/CDI/IPCA)
+    // e a posição do usuário (b3_positions).
+    let currentView = 'quotes';
+
+    const CATEGORY_COLORS = { 'Ação': '#3b82f6', 'FII': '#a855f7', 'ETF': '#f59e0b' };
+
+    const fmtNum = (v, digits = 2) => v.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    // fração → porcentagem (0.128 → "12,8%"); signed acrescenta "+" nos positivos
+    const fmtRatio = (v, digits = 1, signed = false) => `${signed && v > 0 ? '+' : ''}${fmtNum(v * 100, digits)}%`;
+
+    // proventos pagos nos últimos 12 meses e regularidade (valores por cota/ação)
+    const dividendStats = (asset) => {
+      const history = asset.dividendHistory || [];
+      const now = new Date();
+      const today = todayISO();
+      const cut12 = isoDate(new Date(now.getFullYear() - 1, now.getMonth(), now.getDate()));
+      const cut6 = isoDate(new Date(now.getFullYear(), now.getMonth() - 6, now.getDate()));
+      const paid = history.filter(h => {
+        const dt = dividendDate(h);
+        return dt && dt <= today && dt > cut12;
+      });
+      const sum12 = paid.reduce((acc, h) => acc + h.value, 0);
+      const recent = paid.filter(h => dividendDate(h) > cut6).reduce((acc, h) => acc + h.value, 0);
+      const older = sum12 - recent;
+      return {
+        hasHistory: history.length > 0,
+        sum12,
+        months: new Set(paid.map(h => dividendDate(h).slice(0, 7))).size,
+        trend: recent > 0 && older > 0 ? recent / older - 1 : null
+      };
+    };
+
+    // valor de mercado da posição do usuário em cada ativo (quantidade × cotação atual)
+    const portfolioValues = () => {
+      const values = {};
+      let total = 0;
+      assets.forEach(a => {
+        const qty = positionLots(positions[a.ticker]).reduce((acc, l) => acc + l.qty, 0);
+        const v = qty > 0 && a.price > 0 ? qty * a.price : 0;
+        values[a.ticker] = v;
+        total += v;
+      });
+      return { values, total };
+    };
+
+    const marketContext = () => ({
+      selic: marketData.selic?.value ?? null,
+      cdi: marketData.cdi?.value ?? null,
+      ipca: marketData.ipca?.value ?? null
+    });
+
+    const evaluateAsset = (asset, ctx, pf) => {
+      const f = asset.fundamentals || null;
+      const ds = dividendStats(asset);
+      const price = asset.price;
+      const cat = asset.category;
+      const inds = [], strengths = [], warnings = [];
+      const redFlags = []; // riscos que pedem ressalva no parecer mesmo com nota alta
+      const add = (label, value, level, hint, weight = 1) => inds.push({ label, value, level, hint, weight });
+      const ref = ctx.selic ?? ctx.cdi; // juro de referência (% a.a.)
+
+      // variação de preço em 12 meses e retorno total (preço + proventos)
+      let change12 = f?.change12m ?? null;
+      if (change12 === null && f?.closes?.length >= 2 && price > 0) change12 = price / f.closes[0] - 1;
+      const dy12 = ds.sum12 > 0 && price > 0 ? ds.sum12 / price : (f?.dy ?? null);
+
+      if (f && cat !== 'ETF') {
+        if (cat === 'FII') {
+          if (f.pvp !== null) {
+            const p = f.pvp;
+            add('P/VP', fmtNum(p), p < 0.75 ? 'mid' : (p <= 1.05 ? 'good' : (p <= 1.15 ? 'mid' : 'bad')),
+              'Preço ÷ valor patrimonial por cota. Abaixo de 1, a cota custa menos que o patrimônio do fundo. Faixa saudável: 0,90 a 1,05.', 1.5);
+            if (p < 0.75) {
+              warnings.push(`Desconto de ${fmtRatio(1 - p, 0)} sobre o patrimônio (P/VP ${fmtNum(p)}) é grande demais para ser só oportunidade: o mercado pode estar precificando risco de crédito, vacância ou inadimplência.`);
+              redFlags.push(`desconto de ${fmtRatio(1 - p, 0)} sobre o patrimônio`);
+            }
+            else if (p < 0.95) strengths.push(`Negocia com desconto de ${fmtRatio(1 - p, 0)} sobre o patrimônio (P/VP ${fmtNum(p)}).`);
+            else if (p <= 1.05) strengths.push(`Preço alinhado ao valor patrimonial (P/VP ${fmtNum(p)}).`);
+            else warnings.push(`Ágio de ${fmtRatio(p - 1, 0)} sobre o patrimônio (P/VP ${fmtNum(p)}): paga-se mais do que o fundo vale no papel.`);
+          }
+          if (dy12 !== null) {
+            const gross = dy12 / 0.85; // rendimento de FII é isento de IR para pessoa física
+            const lvl = ref !== null
+              ? (gross * 100 >= ref ? 'good' : (gross * 100 >= ref * 0.8 ? 'mid' : 'bad'))
+              : (dy12 >= 0.10 ? 'good' : (dy12 >= 0.08 ? 'mid' : 'bad'));
+            add('DY 12 meses', fmtRatio(dy12), lvl,
+              `Proventos dos últimos 12 meses ÷ preço. Isento de IR para pessoa física: equivale a ${fmtRatio(gross)} bruto numa aplicação tributada a 15%.${ref !== null ? ` Selic: ${fmtNum(ref)}% a.a.` : ''}`, 1.5);
+            if (lvl === 'good') strengths.push(`Dividend yield de ${fmtRatio(dy12)}, equivalente a ${fmtRatio(gross)} bruto${ref !== null ? `: acima da Selic de ${fmtNum(ref)}%` : ''}.`);
+            else if (lvl === 'bad') warnings.push(`Dividend yield de ${fmtRatio(dy12)} (≈ ${fmtRatio(gross)} bruto)${ref !== null ? ` abaixo da Selic de ${fmtNum(ref)}%: a renda fixa paga mais com menos risco` : ' baixo'}.`);
+            // rendimento muito acima do juro costuma vir de cota deprimida (risco) ou de pagamentos não recorrentes
+            if (ref !== null && gross * 100 >= ref * 1.5) {
+              warnings.push(`Rendimento muito acima da Selic (≈ ${fmtRatio(gross, 0)} bruto): costuma refletir cota deprimida pelo risco percebido ou pagamentos não recorrentes. Confira se é sustentável.`);
+              redFlags.push('rendimento alto demais para o juro atual');
+            }
+          }
+          if (ds.hasHistory) {
+            const m = ds.months;
+            const lvl = m >= 11 ? 'good' : (m >= 8 ? 'mid' : 'bad');
+            add('Regularidade', `${m}/12 meses`, lvl, 'Meses com pagamento nos últimos 12. FIIs costumam pagar todo mês.');
+            if (lvl === 'good') strengths.push(`Pagou proventos em ${m} dos últimos 12 meses.`);
+            else if (lvl === 'bad') warnings.push(`Pagou proventos em só ${m} dos últimos 12 meses: renda irregular.`);
+          }
+          if (ds.trend !== null) {
+            const t = ds.trend;
+            const lvl = t >= -0.05 ? 'good' : (t >= -0.15 ? 'mid' : 'bad');
+            add('Proventos 6m × 6m ant.', fmtRatio(t, 1, true), lvl, 'Soma dos proventos dos últimos 6 meses comparada aos 6 meses anteriores.');
+            if (t >= 0.05) strengths.push(`Proventos em alta: ${fmtRatio(t, 0, true)} nos últimos 6 meses frente aos 6 anteriores.`);
+            else if (lvl === 'bad') warnings.push(`Proventos em queda: ${fmtRatio(t, 0, true)} nos últimos 6 meses frente aos 6 anteriores.`);
+          }
+        } else {
+          if (f.pl !== null) {
+            const v = f.pl;
+            add('P/L', v <= 0 ? 'negativo' : fmtNum(v, 1), v <= 0 ? 'bad' : (v <= 12 ? 'good' : (v <= 20 ? 'mid' : 'bad')),
+              'Preço ÷ lucro por ação: quantos anos de lucro pagam a ação. Abaixo de 12 é barato para a média da B3; acima de 20 exige crescimento forte.');
+            if (v <= 0) {
+              warnings.push('Empresa com prejuízo nos últimos 12 meses (P/L negativo).');
+              redFlags.push('prejuízo nos últimos 12 meses');
+            }
+            else if (v <= 12) strengths.push(`Preço baixo em relação ao lucro (P/L ${fmtNum(v, 1)}).`);
+            else if (v > 20) warnings.push(`Ação cara em relação ao lucro (P/L ${fmtNum(v, 1)}): o preço já embute crescimento.`);
+          }
+          if (f.pvp !== null) {
+            const v = f.pvp;
+            add('P/VP', fmtNum(v), v <= 1.5 ? 'good' : (v <= 3 ? 'mid' : 'bad'), 'Preço ÷ valor patrimonial por ação. Deve ser lido junto com o ROE: empresa que rende muito justifica P/VP maior.');
+          }
+          if (f.roe !== null) {
+            const v = f.roe;
+            add('ROE', fmtRatio(v), v >= 0.15 ? 'good' : (v >= 0.08 ? 'mid' : 'bad'), 'Lucro ÷ patrimônio: o retorno que a empresa gera sobre o capital dos acionistas. Acima de 15% é bom.', 1.5);
+            if (v >= 0.15) strengths.push(`Boa rentabilidade: ROE de ${fmtRatio(v)}.`);
+            else if (v < 0.08) warnings.push(`Rentabilidade baixa: ROE de ${fmtRatio(v)}${ref !== null && v * 100 < ref ? `, abaixo da Selic (${fmtNum(ref)}%)` : ''}.`);
+          }
+          if (f.netDebtEbitda !== null) {
+            const v = f.netDebtEbitda;
+            add('Dív. Líq./EBITDA', v < 0 ? 'caixa líquido' : `${fmtNum(v, 1)}x`, v <= 2 ? 'good' : (v <= 3.5 ? 'mid' : 'bad'),
+              'Quantos anos de geração de caixa operacional pagam a dívida líquida. Até 2x é confortável; acima de 3,5x pesa com juros altos. Setores regulados (energia, saneamento) costumam operar perto de 3x a 4x.', 1.5);
+            if (v < 0) strengths.push('Tem mais caixa do que dívida (caixa líquido).');
+            else if (v <= 2) strengths.push(`Endividamento confortável (${fmtNum(v, 1)}x o EBITDA).`);
+            else if (v > 3.5) {
+              warnings.push(`Endividamento alto (${fmtNum(v, 1)}x o EBITDA): com Selic${ref !== null ? ` de ${fmtNum(ref)}%` : ' alta'}, os juros consomem boa parte do lucro.`);
+              if (v > 5) redFlags.push('dívida acima de 5x o EBITDA');
+            }
+          }
+          if (f.netMargin !== null) {
+            const v = f.netMargin;
+            add('Margem líquida', fmtRatio(v), v >= 0.10 ? 'good' : (v >= 0.04 ? 'mid' : 'bad'), 'Quanto de cada R$ 100 de receita vira lucro.');
+            if (v < 0.04) warnings.push(`Margem líquida apertada (${fmtRatio(v)}).`);
+          }
+          if (f.revenueGrowth !== null) {
+            const v = f.revenueGrowth;
+            add('Cresc. receita (ano)', fmtRatio(v, 1, true), v >= 0.05 ? 'good' : (v >= 0 ? 'mid' : 'bad'), 'Variação da receita no último ano fiscal.', 0.5);
+            if (v >= 0.10) strengths.push(`Receita crescendo ${fmtRatio(v, 0, true)} no ano.`);
+          }
+          if (f.earningsGrowth !== null) {
+            const v = f.earningsGrowth;
+            add('Cresc. lucro (ano)', fmtRatio(v, 1, true), v >= 0 ? 'good' : (v >= -0.2 ? 'mid' : 'bad'), 'Variação do lucro líquido no último ano fiscal.', 0.5);
+            if (v < -0.2) warnings.push(`Lucro caiu ${fmtRatio(-v, 0)} no último ano.`);
+          }
+          if (f.currentRatio !== null) {
+            const v = f.currentRatio;
+            add('Liquidez corrente', fmtNum(v), v >= 1.2 ? 'good' : (v >= 1 ? 'mid' : 'bad'), 'Ativo circulante ÷ passivo circulante: folga para pagar as contas de curto prazo. Abaixo de 1 é sinal de aperto.', 0.5);
+            if (v < 1) warnings.push(`Liquidez corrente abaixo de 1 (${fmtNum(v)}): pouca folga no curto prazo.`);
+          }
+          if (dy12 !== null) {
+            const lvl = dy12 >= 0.06 ? 'good' : (dy12 >= 0.03 ? 'mid' : 'bad');
+            add('DY 12 meses', fmtRatio(dy12), lvl, 'Dividendos e JCP dos últimos 12 meses ÷ preço. Acima de 6% a ação é considerada boa pagadora.', 0.5);
+            if (lvl === 'good') strengths.push(`Boa pagadora de proventos: DY de ${fmtRatio(dy12)} em 12 meses.`);
+          }
+          if (f.roic !== null) add('ROIC', fmtRatio(f.roic), null, 'Retorno sobre todo o capital investido (próprio e de terceiros).');
+        }
+      }
+
+      // retorno em 12 meses (preço + proventos), para todas as categorias
+      if (change12 !== null) {
+        const total = change12 + (cat === 'ETF' ? 0 : (ds.sum12 > 0 && price > 0 ? ds.sum12 / price : 0));
+        const lvl = ctx.cdi !== null ? (total * 100 >= ctx.cdi ? 'good' : (total >= 0 ? 'mid' : 'bad')) : (total >= 0.10 ? 'good' : (total >= 0 ? 'mid' : 'bad'));
+        add(cat === 'ETF' ? 'Retorno 12 meses' : 'Retorno 12m (c/ proventos)', fmtRatio(total, 1, true), lvl,
+          `Variação do preço em 12 meses${cat === 'ETF' ? '' : ' somada aos proventos do período'}. Comparado ao CDI${ctx.cdi !== null ? ` (${fmtNum(ctx.cdi)}% a.a.)` : ''}, que é o que a renda fixa pagou sem risco.`);
+        if (lvl === 'good') strengths.push(`Retorno de ${fmtRatio(total, 1, true)} em 12 meses${ctx.cdi !== null ? `, acima do CDI` : ''}.`);
+        else if (lvl === 'bad') warnings.push(`Retorno negativo em 12 meses (${fmtRatio(total, 1, true)}${cat === 'ETF' ? '' : ' já contando os proventos'}).`);
+      }
+
+      // posição no intervalo de 52 semanas
+      if (f && f.low52 !== null && f.high52 > f.low52 && price > 0) {
+        const pos = Math.min(1, Math.max(0, (price - f.low52) / (f.high52 - f.low52)));
+        add('Faixa 52 semanas', `${fmtRatio(pos, 0)} da faixa`, null, `Mínima ${formatBRL(f.low52)} · máxima ${formatBRL(f.high52)}. 0% = na mínima do ano, 100% = na máxima.`);
+        if (pos <= 0.15) warnings.push(`Cotação perto da mínima de 52 semanas (${formatBRL(f.low52)}): pode ser oportunidade ou sinal de problema; confira o motivo da queda.`);
+        if (pos >= 0.9) warnings.push(`Cotação perto da máxima de 52 semanas (${formatBRL(f.high52)}): menos margem de segurança para comprar agora.`);
+      }
+      if (f && f.beta !== null) add('Beta', fmtNum(f.beta), null, 'Sensibilidade ao mercado: 1 = oscila como o Ibovespa, abaixo de 1 = mais defensivo, acima de 1 = mais volátil.');
+
+      // sua posição: peso na carteira, preço médio e yield on cost
+      const value = pf.values[asset.ticker] || 0;
+      const weight = pf.total > 0 ? value / pf.total : 0;
+      if (value > 0) {
+        add('Peso na carteira', fmtRatio(weight), null, `${formatBRL(value)} de ${formatBRL(pf.total)} (valor de mercado das posições informadas em 💼 Posição).`);
+        if (weight > 0.35) warnings.push(`Concentração: ${fmtRatio(weight, 0)} da sua carteira está neste ativo.`);
+        const c = computePosition(asset, positions[asset.ticker]);
+        if (c.avgPrice) {
+          const diff = price / c.avgPrice - 1;
+          add('Preço × seu médio', fmtRatio(diff, 1, true), null, `Seu preço médio: ${formatBRL(c.avgPrice)}${c.avgPriceAll ? '' : ' (só lotes com preço)'}.`);
+          if (ds.sum12 > 0) add('Yield on cost', fmtRatio(ds.sum12 / c.avgPrice), null, 'Proventos dos últimos 12 meses ÷ seu preço médio: quanto o ativo rende sobre o que você pagou.');
+        }
+      }
+
+      // nota
+      const scored = inds.filter(i => i.level);
+      const max = scored.reduce((acc, i) => acc + 2 * i.weight, 0);
+      const pts = scored.reduce((acc, i) => acc + ({ good: 2, mid: 1, bad: 0 })[i.level] * i.weight, 0);
+      const score = cat !== 'ETF' && scored.length >= 3 && max > 0 ? (pts / max) * 10 : null;
+
+      // parecer
+      let title, text;
+      if (!f) {
+        title = 'Indicadores ainda não carregados';
+        text = 'Clique em Atualizar para buscar os indicadores (uma vez por dia por ativo).';
+      } else if (cat === 'ETF') {
+        title = 'ETF: avaliado pelo ativo de referência';
+        text = 'ETFs replicam um índice ou ativo e não têm balanço próprio. O que importa é o índice seguido, a taxa de administração e o papel dele na carteira (diversificação ou proteção).';
+        if (/ouro|gold/i.test(`${asset.ticker} ${asset.name}`)) {
+          text += ' Ouro em reais sobe com o ouro no exterior e com o dólar: serve de proteção em crises, mas não paga proventos. Costuma ocupar de 5% a 10% de uma carteira.';
+        }
+      } else if (score === null) {
+        title = 'Dados insuficientes para nota';
+        text = 'A fonte não trouxe indicadores suficientes para este ativo (comum em Fiagros). Use os links de detalhes e os relatórios gerenciais.';
+      } else {
+        if (score >= 7.5 && redFlags.length) {
+          title = 'Bons números, com alerta de risco';
+          text = `Os indicadores são favoráveis, mas há sinal de risco (${redFlags.join('; ')}). Antes de aumentar a posição, entenda por que o mercado desconta este ativo; prefira não concentrar.`;
+        } else if (score >= 7.5) {
+          title = 'Fundamentos sólidos';
+          text = 'Indicadores majoritariamente favoráveis. Para quem já tem, faz sentido manter; novos aportes dependem do preço e do peso na carteira.';
+        } else if (score >= 5.5) {
+          title = 'Equilibrado, com ressalvas';
+          text = 'Pontos positivos e negativos se equilibram. Vale acompanhar os pontos de atenção antes de aumentar a posição.';
+        } else if (score >= 4) {
+          title = 'Pede cautela';
+          text = 'Mais pontos de atenção do que fortes. Entenda o motivo antes de novos aportes.';
+        } else {
+          title = 'Fundamentos fracos';
+          text = 'A maior parte dos indicadores está desfavorável. Reavalie a tese de investimento neste ativo.';
+        }
+        if (cat === 'FII') text += ' Em FIIs, confira também vacância, inadimplência e o relatório gerencial, que esta fonte não traz.';
+      }
+      if (weight > 0.35) text += ` Já é ${fmtRatio(weight, 0)} da sua carteira: novos aportes aumentam a concentração.`;
+
+      return { score, inds, strengths, warnings, title, text, weight, value, change12, flagged: redFlags.length > 0 };
+    };
+
+    // gráfico simples dos fechamentos mensais de 12 meses + cotação atual
+    const sparklineSvg = (closes, price) => {
+      const pts = [...(closes || []), ...(price > 0 ? [price] : [])];
+      if (pts.length < 2) return '';
+      const min = Math.min(...pts), max = Math.max(...pts);
+      const span = max - min || 1;
+      const coords = pts.map((v, i) => `${((i / (pts.length - 1)) * 100).toFixed(2)},${(28 - ((v - min) / span) * 26).toFixed(2)}`).join(' ');
+      const color = pts[pts.length - 1] >= pts[0] ? 'var(--green)' : 'var(--red)';
+      return `<svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${coords}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+    };
+
+    // nota alta com alerta de risco aparece em amarelo
+    const scoreClass = (s, flagged) => (s === null ? '' : (s >= 7.5 && !flagged ? 'good' : (s >= 5 ? 'mid' : 'bad')));
+
+    const renderAnalysis = () => {
+      const ctx = marketContext();
+      const pf = portfolioValues();
+
+      const ctxParts = [];
+      if (ctx.selic !== null) ctxParts.push(`Selic <strong>${fmtNum(ctx.selic)}% a.a.</strong>`);
+      if (ctx.cdi !== null) ctxParts.push(`CDI <strong>${fmtNum(ctx.cdi)}% a.a.</strong>`);
+      if (ctx.ipca !== null) ctxParts.push(`IPCA 12m <strong>${fmtNum(ctx.ipca)}%</strong>`);
+      if (ctx.selic !== null && ctx.ipca !== null) ctxParts.push(`juro real ≈ <strong>${fmtNum(((1 + ctx.selic / 100) / (1 + ctx.ipca / 100) - 1) * 100)}%</strong>`);
+      document.getElementById('analysis-context').innerHTML = ctxParts.length
+        ? `Contexto: ${ctxParts.join(' · ')}. Os ativos são comparados com esses juros.`
+        : 'Contexto de juros indisponível (Banco Central): as comparações usam faixas fixas.';
+
+      const evals = assets.map((a, idx) => ({ asset: a, idx, ev: evaluateAsset(a, ctx, pf) }));
+      const sortBy = document.getElementById('analysis-sort').value;
+      if (sortBy === 'score') evals.sort((x, y) => (y.ev.score ?? -1) - (x.ev.score ?? -1) || x.idx - y.idx);
+      else if (sortBy === 'weight') evals.sort((x, y) => y.ev.value - x.ev.value || x.idx - y.idx);
+
+      // visão geral da carteira
+      const overview = document.getElementById('analysis-overview');
+      if (!assets.length) {
+        overview.innerHTML = '';
+      } else {
+        const byCat = {};
+        const useValue = pf.total > 0;
+        evals.forEach(({ asset, ev }) => {
+          const v = useValue ? ev.value : 1;
+          if (v > 0) byCat[asset.category] = (byCat[asset.category] || 0) + v;
+        });
+        const catTotal = Object.values(byCat).reduce((a, b) => a + b, 0) || 1;
+        const bar = Object.entries(byCat).map(([c, v]) => `<span style="width: ${(v / catTotal) * 100}%; background: ${CATEGORY_COLORS[c] || 'var(--text-muted)'};" title="${c}: ${fmtRatio(v / catTotal)}"></span>`).join('');
+        const legend = Object.entries(byCat).map(([c, v]) => `<span><i style="background: ${CATEGORY_COLORS[c] || 'var(--text-muted)'};"></i>${c === 'FII' ? 'FIIs' : (c === 'Ação' ? 'Ações' : 'ETFs')} ${fmtRatio(v / catTotal, 0)}</span>`).join('');
+
+        const withScore = evals.filter(e => e.ev.score !== null);
+        const wSum = withScore.reduce((acc, e) => acc + (useValue ? e.ev.value : 1), 0);
+        const avgScore = wSum > 0 ? withScore.reduce((acc, e) => acc + e.ev.score * (useValue ? e.ev.value : 1), 0) / wSum : null;
+
+        const top = useValue ? evals.reduce((best, e) => (e.ev.value > (best?.ev.value || 0) ? e : best), null) : null;
+
+        let income = 0;
+        assets.forEach(a => {
+          const qty = positionLots(positions[a.ticker]).reduce((acc, l) => acc + l.qty, 0);
+          income += qty * dividendStats(a).sum12;
+        });
+        const portfolioYield = pf.total > 0 ? income / pf.total : null;
+
+        overview.innerHTML = `
+          <div class="pulse-card">
+            <span class="pulse-label">Composição ${useValue ? '(por valor)' : '(por nº de ativos)'}</span>
+            <div class="alloc-bar">${bar}</div>
+            <div class="alloc-legend">${legend}</div>
+          </div>
+          <div class="pulse-card" title="Média das notas${useValue ? ', ponderada pelo valor de cada posição' : ''}. ETFs e ativos sem dados ficam de fora.">
+            <span class="pulse-label">Nota média${useValue ? ' (ponderada)' : ''}</span>
+            <span class="pulse-val" style="color: ${avgScore === null ? 'inherit' : (avgScore >= 7.5 ? 'var(--green)' : (avgScore >= 5 ? 'var(--amber)' : 'var(--red)'))};">${avgScore === null ? '--' : fmtNum(avgScore, 1)} <span class="summary-note">/ 10</span></span>
+          </div>
+          <div class="pulse-card" title="Ativo com maior valor de mercado nas posições informadas">
+            <span class="pulse-label">Maior concentração</span>
+            <span class="pulse-val" style="color: ${top && top.ev.weight > 0.35 ? 'var(--red)' : 'inherit'};">${top ? `${top.asset.ticker} · ${fmtRatio(top.ev.weight, 0)}` : '--'}</span>
+            <span class="summary-note">${top ? (top.ev.weight > 0.35 ? 'Acima de 35%: carteira concentrada' : 'Diversificação ok') : 'Informe suas compras em 💼 Posição'}</span>
+          </div>
+          <div class="pulse-card" title="Proventos dos últimos 12 meses por cota × suas quantidades atuais ÷ valor de mercado da carteira">
+            <span class="pulse-label">Yield da carteira (12m)</span>
+            <span class="pulse-val">${portfolioYield === null ? '--' : fmtRatio(portfolioYield)}</span>
+            <span class="summary-note">${portfolioYield === null ? 'Informe suas compras em 💼 Posição' : `≈ ${formatBRL(income / 12)} por mês`}</span>
+          </div>`;
+      }
+
+      // fichas por ativo
+      const grid = document.getElementById('analysis-grid');
+      if (!assets.length) {
+        grid.innerHTML = `
+          <div class="pulse-card" style="grid-column: 1 / -1; text-align: center; padding: 28px 16px; gap: 8px;">
+            <strong>Nenhum ativo na lista</strong>
+            <span class="pos-muted">Adicione ativos pela engrenagem ⚙️ para ver a análise.</span>
+          </div>`;
+        return;
+      }
+      const badgeOf = (c) => (c === 'Ação' ? 'badge-acao' : (c === 'ETF' ? 'badge-etf' : 'badge-fii'));
+      grid.innerHTML = evals.map(({ asset, ev }) => {
+        const f = asset.fundamentals;
+        const logo = asset.logoUrl ? `<img src="${asset.logoUrl}" alt="" class="asset-logo" onerror="this.style.display='none'">` : '';
+        const spark = f ? sparklineSvg(f.closes, asset.price) : '';
+        const indHtml = ev.inds.map(i => `
+              <div class="an-ind ${i.level || ''}" title="${i.hint.replace(/"/g, '&quot;')}">
+                <span class="an-ind-label">${i.label}</span>
+                <span class="an-ind-val">${i.value}</span>
+              </div>`).join('');
+        const list = (title, items, icon) => items.length
+          ? `<div><div class="an-list-title">${title}</div><ul>${items.map(t => `<li>${icon} ${t}</li>`).join('')}</ul></div>`
+          : '';
+        return `
+          <article class="an-card">
+            <div class="an-head">
+              <div class="ticker-group">
+                <div class="ticker-symbol">${logo}<span>${asset.ticker}</span><span class="badge ${badgeOf(asset.category)}">${asset.category}</span></div>
+                <div class="asset-name" title="${asset.name}">${asset.name} · ${formatBRL(asset.price)}</div>
+              </div>
+              <div class="an-score ${scoreClass(ev.score, ev.flagged)}" title="Nota de 0 a 10 pelas regras desta aba">
+                <strong>${ev.score === null ? '--' : fmtNum(ev.score, 1)}</strong>
+                <span>${ev.score === null ? 'sem nota' : 'nota / 10'}</span>
+              </div>
+            </div>
+            <div class="an-verdict"><b>${ev.title}</b>${ev.text}</div>
+            ${spark ? `<div class="an-spark">${spark}<span>12 meses${ev.change12 !== null ? `<br><strong style="color: ${ev.change12 >= 0 ? 'var(--green)' : 'var(--red)'};">${fmtRatio(ev.change12, 1, true)}</strong>` : ''}</span></div>` : ''}
+            ${indHtml ? `<div class="an-indicators">${indHtml}</div>` : ''}
+            <div class="an-lists">
+              ${list('Pontos fortes', ev.strengths, '✅')}
+              ${list('Pontos de atenção', ev.warnings, '⚠️')}
+            </div>
+            <div class="an-foot">
+              <span>${f ? `Indicadores de ${isoToBR(f.fetchedOn)} · Brapi` : 'Sem indicadores'}</span>
+              <a href="https://statusinvest.com.br/${asset.siPath || (asset.category === 'Ação' ? 'acoes' : (asset.category === 'ETF' ? 'etfs' : 'fundos-imobiliarios'))}/${asset.ticker.toLowerCase()}" target="_blank" rel="noopener" class="btn-action">↗ Detalhes</a>
+            </div>
+          </article>`;
+      }).join('');
+    };
+
+    // troca de aba (Cotações / Análise), salva em b3_view
+    const setView = (view) => {
+      currentView = view === 'analysis' ? 'analysis' : 'quotes';
+      localStorage.setItem('b3_view', currentView);
+      document.getElementById('quotes-view').style.display = currentView === 'quotes' ? '' : 'none';
+      document.getElementById('analysis-view').style.display = currentView === 'analysis' ? '' : 'none';
+      document.querySelectorAll('.view-tab').forEach(b => {
+        const on = b.dataset.view === currentView;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      if (currentView === 'analysis') renderAnalysis();
+    };
+
+    const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+    // FETCH DE COTAÇÕES VIA BRAPI.DEV (SEQUENCIAL PARA RESPEITAR CONCURRENCY LIMIT = 1 DA BRAPI FREE)
+    let isFetching = false;
+
+    // fetch com tempo limite, para uma chamada pendurada não travar a fila
+    const fetchWithTimeout = async (url, ms = 10000) => {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), ms);
+      try {
+        return await fetch(url, { signal: ctrl.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
+    // FONTES DE COTAÇÃO: ambas devolvem { price, changePercent, changeValue, min, max, prevClose, logoUrl } ou null
+    // 'auto' = Yahoo nas cotações e Brapi só nos indicadores; 'brapi' = tudo pela Brapi.
+    // O antigo valor 'yahoo' (fonte removida do seletor) equivale a 'auto'.
+    const getDataSource = () => (localStorage.getItem('b3_data_source') === 'brapi' ? 'brapi' : 'auto');
+
+    // COTA DA BRAPI: o plano gratuito tem 1.000 requisições em 30 dias. Ao receber "limite mensal",
+    // não chama mais a Brapi até o dia seguinte (b3_brapi_quota_day = data em que a cota acabou).
+    const brapiQuotaBlocked = () => localStorage.getItem('b3_brapi_quota_day') === todayISO();
+    let brapiQuotaWarned = false;
+    // GET na Brapi: 429 de taxa/concorrência tenta uma vez mais; 429 de cota mensal bloqueia o dia
+    const brapiGet = async (url, timeout) => {
+      let r = await fetchWithTimeout(url, timeout);
+      if (r.status !== 429) return r;
+      const body = await r.clone().text().catch(() => '');
+      if (/limite mensal|monthly/i.test(body)) {
+        localStorage.setItem('b3_brapi_quota_day', todayISO());
+        console.warn('Brapi: cota mensal esgotada; sem novas chamadas até amanhã.', body.slice(0, 200));
+        if (!brapiQuotaWarned) {
+          brapiQuotaWarned = true;
+          showToast('⚠️ Cota mensal da Brapi esgotada: a Análise usa os últimos indicadores salvos até a cota liberar.');
+        }
+        return r;
+      }
+      await delay(1200);
+      return fetchWithTimeout(url, timeout);
+    };
+
+    // PROVENTOS
+    // Histórico (asset.dividendHistory), mais recente primeiro:
+    //   { value, pay: 'AAAA-MM-DD' | null, com: 'AAAA-MM-DD' | null, ex: 'AAAA-MM-DD' | null, label }
+    //   pay = data de pagamento; com = último dia com direito; ex = primeiro dia sem direito (Yahoo)
+    // Último provento pago (asset.lastDividend): { value, date, kind: 'pagamento' | 'ex', label }
+    const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const todayISO = () => isoDate(new Date());
+    const brDateToISO = (s) => {
+      const iso = String(s || '').split('/').reverse().join('-');
+      return /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : null;
+    };
+    const isoToBR = (iso) => (iso ? iso.split('-').reverse().join('/') : '--/--/----');
+
+    // marca da última consulta de proventos (data + versão das fontes). Ao mudar as fontes ou o
+    // formato do histórico, incremente a versão para todos os ativos serem consultados de novo.
+    const DIVIDEND_SOURCES_VERSION = 3;
+    const dividendStamp = () => `${todayISO()}|v${DIVIDEND_SOURCES_VERSION}`;
+
+    const normalizeLabel = (label) => B3_LABELS[String(label || '').trim().toUpperCase()] || label || '';
+
+    // a data em que o provento "aconteceu" (para ordenar e para saber se já foi pago)
+    const dividendDate = (d) => d.pay || d.ex || d.com || '';
+
+    const sortHistory = (list) => list.sort((a, b) => dividendDate(b).localeCompare(dividendDate(a)));
+
+    // último provento já pago (data até hoje); null se não houver
+    const lastPaidDividend = (history) => {
+      const today = todayISO();
+      const d = (history || []).find(h => dividendDate(h) && dividendDate(h) <= today);
+      if (!d) return null;
+      return d.pay
+        ? { value: d.value, date: d.pay, kind: 'pagamento', label: d.label }
+        : { value: d.value, date: d.ex, kind: 'ex', label: d.label };
+    };
+
+    // tinha direito ao provento quem comprou até a data com (ou antes da data ex)
+    const isEligible = (d, purchaseISO) => {
+      if (d.com) return purchaseISO <= d.com;
+      if (d.ex) return purchaseISO < d.ex;
+      return false;
+    };
+
+    // grava histórico e último provento no ativo (history undefined = consulta falhou: não mexe)
+    const applyDividends = (asset, history) => {
+      if (history === undefined) return false;
+      asset.dividendHistory = sortHistory(history).slice(0, 150);
+      asset.lastDividend = lastPaidDividend(asset.dividendHistory);
+      asset.dividendCheckedOn = dividendStamp();
+      return true;
+    };
+
+    // histórico na lista `cashDividends` da Brapi (mesmo formato da B3, com datas ISO)
+    const pickBrapiHistory = (item) => {
+      const list = item.dividendsData?.cashDividends;
+      if (!Array.isArray(list)) return undefined;
+      return list
+        .filter(d => d.paymentDate && d.rate > 0)
+        .map(d => ({
+          value: d.rate,
+          pay: String(d.paymentDate).slice(0, 10),
+          com: d.lastDatePrior ? String(d.lastDatePrior).slice(0, 10) : null,
+          ex: null,
+          label: normalizeLabel(d.label)
+        }));
+    };
+
+    // se o plano não liberar o módulo de dividendos, deixa de pedi-lo nesta sessão
+    let brapiDividendsOff = false;
+
+    const fetchBrapiQuote = async (ticker, token) => {
+      const baseUrl = `https://brapi.dev/api/quote/${encodeURIComponent(ticker)}?token=${encodeURIComponent(token)}`;
+      const getWithRetry = (url) => brapiGet(url);
+      let res = await getWithRetry(brapiDividendsOff ? baseUrl : `${baseUrl}&dividends=true`);
+      if (!res.ok && res.status !== 429 && !brapiDividendsOff) {
+        // tenta sem o módulo de dividendos; se funcionar, o bloqueio era do módulo
+        // (429 = cota/taxa esgotada: repetir só gastaria mais chamadas)
+        await delay(160);
+        const plain = await getWithRetry(baseUrl);
+        if (plain.ok) {
+          brapiDividendsOff = true;
+          console.warn('Brapi: módulo de dividendos indisponível neste token; proventos virão da B3/Yahoo.');
+        }
+        res = plain;
+      }
+      if (!res.ok) {
+        console.warn(`Aviso: Brapi HTTP ${res.status} para ${ticker}`);
+        return null;
+      }
+      const data = await res.json();
+      const item = data.results && data.results[0];
+      if (!item) return null;
+      return {
+        dividendHistory: pickBrapiHistory(item),
+        price: item.regularMarketPrice,
+        changePercent: item.regularMarketChangePercent,
+        changeValue: item.regularMarketChange,
+        min: item.regularMarketDayLow,
+        max: item.regularMarketDayHigh,
+        prevClose: item.regularMarketPreviousClose,
+        logoUrl: item.logourl,
+        name: item.longName || item.shortName
+      };
+    };
+
+    // INDICADORES PARA A ABA "📊 ANÁLISE" (asset.fundamentals), no máximo uma chamada por dia por ativo.
+    // Uma chamada só traz os módulos fundamentalistas e o fechamento mensal dos últimos 12 meses.
+    // Incrementar a versão ao mudar os campos, para todos os ativos serem buscados de novo.
+    const FUNDAMENTALS_VERSION = 1;
+    const fundamentalsStamp = () => `${todayISO()}|v${FUNDAMENTALS_VERSION}`;
+    let fundamentalsFailedThisRun = false;
+
+    // devolve os indicadores normalizados ou undefined se a consulta falhar
+    const fetchBrapiFundamentals = async (ticker, token) => {
+      const url = `https://brapi.dev/api/quote/${encodeURIComponent(ticker)}?token=${encodeURIComponent(token)}`
+        + '&modules=defaultKeyStatistics,financialData&range=1y&interval=1mo';
+      const res = await brapiGet(url, 15000);
+      if (!res.ok) {
+        console.warn(`Aviso: indicadores Brapi HTTP ${res.status} para ${ticker}`);
+        return undefined;
+      }
+      const item = (await res.json()).results?.[0];
+      if (!item) return undefined;
+      const ks = item.defaultKeyStatistics || {};
+      const fd = item.financialData || {};
+      const num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
+      const closes = (item.historicalDataPrice || [])
+        .filter(p => typeof p.close === 'number' && p.close > 0)
+        .sort((a, b) => a.date - b.date)
+        .map(p => p.close);
+      return {
+        pl: num(ks.trailingPE) ?? num(item.priceEarnings),
+        pvp: num(ks.priceToBook),
+        bookValue: num(ks.bookValue),
+        roe: num(fd.returnOnEquity),
+        roic: num(fd.returnOnInvestedCapital),
+        netDebtEbitda: num(fd.netDebtToEbitda),
+        netMargin: num(fd.profitMargins) ?? num(ks.profitMargins),
+        ebitdaMargin: num(fd.ebitdaMargins),
+        revenueGrowth: num(fd.revenueGrowthAnnual) ?? num(fd.revenueGrowth),
+        earningsGrowth: num(fd.earningsGrowthAnnual) ?? num(fd.earningsGrowth),
+        currentRatio: num(fd.currentRatio),
+        dy: num(ks.dividendYield) ?? num(ks.yield),
+        beta: num(ks.beta),
+        change12m: num(ks['52WeekChange']),
+        low52: num(item.fiftyTwoWeekLow),
+        high52: num(item.fiftyTwoWeekHigh),
+        marketCap: num(item.marketCap),
+        closes,
+        fetchedOn: todayISO()
+      };
+    };
+
+    // Yahoo Finance não libera CORS para o navegador: tenta direto e, se falhar, por proxies públicos
+    const YAHOO_PROXIES = [
+      (u) => `https://r.jina.ai/${u}`, // devolve o JSON embrulhado em texto; CORS liberado para qualquer origem
+      (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+      (u) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`
+    ];
+    // Começa pelo proxy (índice 1): a chamada direta é bloqueada por CORS no navegador
+    let yahooRouteStart = 1;
+
+    // extrai o JSON mesmo quando o proxy o devolve embrulhado em texto
+    const parseJsonLoose = (text) => JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+
+    // devolve o `result[0]` do gráfico do Yahoo para um símbolo completo (ex.: "EQTL3.SA", "^BVSP") ou null
+    const fetchYahooChart = async (symbol, params = 'interval=1d&range=1d') => {
+      const target = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?${params}`;
+      const routes = [target, ...YAHOO_PROXIES.map(fn => fn(target))];
+      for (let k = 0; k < routes.length; k++) {
+        const idx = (yahooRouteStart + k) % routes.length;
+        try {
+          const res = await fetchWithTimeout(routes[idx]);
+          if (!res.ok) continue;
+          const result = parseJsonLoose(await res.text()).chart?.result?.[0];
+          if (!result?.meta || result.meta.regularMarketPrice == null) continue;
+          yahooRouteStart = idx;
+          return result;
+        } catch (e) {
+          console.warn(`Yahoo (${symbol}) rota ${idx}:`, e.message);
+        }
+      }
+      return null;
+    };
+
+    const fetchYahooMeta = async (symbol) => (await fetchYahooChart(symbol))?.meta || null;
+
+    // histórico de proventos pelo Yahoo (só data ex, sem data de pagamento); undefined = falha na consulta
+    const fetchYahooDividendHistory = async (ticker) => {
+      const result = await fetchYahooChart(`${ticker}.SA`, 'interval=1mo&range=10y&events=div');
+      if (!result) return undefined;
+      return Object.values(result.events?.dividends || {})
+        .filter(d => d.amount > 0 && d.date)
+        .map(d => ({ value: d.amount, pay: null, com: null, ex: isoDate(new Date(d.date * 1000)), label: '' }));
+    };
+
+    // PROVENTOS PELA B3 (fonte oficial, sem token): data de pagamento e tipo.
+    // Sem CORS: tenta direto e depois pelos mesmos proxies públicos do Yahoo.
+    const B3_LISTADOS = 'https://sistemaswebb3-listados.b3.com.br';
+    let b3RouteStart = 1;
+
+    const fetchB3Json = async (path, payload) => {
+      const target = `${B3_LISTADOS}/${path}/${btoa(JSON.stringify(payload))}`;
+      const routes = [target, ...YAHOO_PROXIES.map(fn => fn(target))];
+      for (let k = 0; k < routes.length; k++) {
+        const idx = (b3RouteStart + k) % routes.length;
+        try {
+          const res = await fetchWithTimeout(routes[idx], 25000); // a API da B3 às vezes demora
+          if (!res.ok) continue;
+          const text = await res.text();
+          if (!text.includes('"code"')) continue; // página de erro/bloqueio do proxy
+          const json = parseJsonLoose(text); // ações vêm num array de 1 item: pega o objeto interno
+          b3RouteStart = idx;
+          return json;
+        } catch (e) {
+          console.warn(`B3 (${payload.identifierFund || payload.issuingCompany}) rota ${idx}:`, e.message);
+        }
+      }
+      return null;
+    };
+
+    // sufixo do ticker → trecho do ISIN da classe (PETR3 → ACNOR, PETR4 → ACNPR...)
+    const ISIN_CLASS = { 3: 'ACNOR', 4: 'ACNPR', 5: 'ACNPA', 6: 'ACNPB', 7: 'ACNPC', 8: 'ACNPD' };
+
+    const B3_LABELS = { 'JRS CAP PROPRIO': 'JCP', 'JUROS S/CAPITAL': 'JCP', 'DIVIDENDO': 'Dividendo', 'RENDIMENTO': 'Rendimento', 'AMORTIZACAO': 'Amortização' };
+
+    // histórico de proventos pela B3 (inclui os já aprovados com pagamento futuro);
+    // undefined = falha na consulta; [] = consultado, sem proventos
+    const fetchB3DividendHistory = async (asset) => {
+      if (asset.category === 'ETF') return undefined; // ETFs não estão nesses cadastros da B3
+      const code = asset.ticker.slice(0, 4);
+      const data = asset.category === 'Ação'
+        ? await fetchB3Json('listedCompaniesProxy/CompanyCall/GetListedSupplementCompany', { issuingCompany: code, language: 'pt-br' })
+        : await fetchB3Json('fundsProxy/fundsCall/GetListedSupplementFunds', { cnpj: '0', identifierFund: code, typeFund: 7 });
+      if (!data) return undefined;
+      if (!Array.isArray(data.cashDividends)) return [];
+
+      let list = data.cashDividends
+        .map(d => ({
+          value: parseFloat(String(d.rate).replace(/\./g, '').replace(',', '.')),
+          pay: brDateToISO(d.paymentDate),
+          com: brDateToISO(d.lastDatePrior),
+          ex: null,
+          isin: d.isinCode || '',
+          label: normalizeLabel(d.label)
+        }))
+        .filter(d => d.value > 0 && d.pay);
+
+      // ações com mais de uma classe: fica só com a do ticker (se houver correspondência)
+      const cls = ISIN_CLASS[asset.ticker.slice(4)];
+      if (cls && list.some(d => d.isin.includes(cls))) list = list.filter(d => d.isin.includes(cls));
+
+      return list.map(({ isin, ...rest }) => rest);
+    };
+
+    const fetchYahooQuote = async (ticker) => {
+      const meta = await fetchYahooMeta(`${ticker}.SA`);
+      if (!meta) return null;
+      // `chartPreviousClose` não é o fechamento do dia anterior com range=1d; a variação do dia vem pronta no meta
+      const price = meta.regularMarketPrice;
+      const change = meta.fulldayChange ?? (meta.chartPreviousClose ? price - meta.chartPreviousClose : undefined);
+      const pct = meta.regularMarketChangePercent ?? meta.fulldayChangePercent;
+      return {
+        price,
+        changePercent: pct,
+        changeValue: change,
+        // fora do pregão o Yahoo devolve 0 para mínima/máxima: mantém o valor anterior
+        min: meta.regularMarketDayLow || undefined,
+        max: meta.regularMarketDayHigh || undefined,
+        prevClose: change !== undefined ? price - change : undefined,
+        name: meta.longName || meta.shortName
+      };
+    };
+
+    // Cotações: Yahoo por padrão ("auto"; o antigo "yahoo" também cai aqui). O plano gratuito da Brapi tem
+    // cota de 1.000 requisições em 30 dias: no padrão ela fica reservada para os indicadores da Análise.
+    const fetchQuote = async (ticker, token) => {
+      if (getDataSource() !== 'brapi' || brapiQuotaBlocked()) return { quote: await fetchYahooQuote(ticker), via: 'Yahoo' };
+      let quote = null;
+      try {
+        quote = await fetchBrapiQuote(ticker, token);
+      } catch (e) {
+        console.warn(`Aviso Brapi ${ticker}:`, e.message);
+      }
+      return { quote, via: 'Brapi' };
+    };
+
+    const fetchQuotes = async () => {
+      if (isFetching) return;
+      if (!assets.length) { // lista vazia (versão publicada antes do backup): só o painel de mercado
+        loadMarketData();
+        return;
+      }
+      isFetching = true;
+      const btn = document.getElementById('btn-refresh');
+      const icon = document.getElementById('refresh-icon');
+      const text = document.getElementById('btn-refresh-text');
+
+      icon.classList.add('spin');
+      btn.disabled = true;
+
+      let token = localStorage.getItem('b3_brapi_token');
+      if (!token || token.trim() === '') {
+        token = BRAPI_TOKEN_DEFAULT;
+        localStorage.setItem('b3_brapi_token', token);
+      }
+
+      const nowStr = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      let successCount = 0;
+      const usedSources = new Set();
+      fundamentalsFailedThisRun = false;
+
+      try {
+        // Itera sequencialmente respeitando o limite de concorrência (x-brapi-concurrency-limit: 1)
+        for (let i = 0; i < assets.length; i++) {
+          const asset = assets[i];
+          text.textContent = `Buscando (${i + 1}/${assets.length})...`;
+
+          try {
+            const { quote, via } = await fetchQuote(asset.ticker, token);
+            if (quote) {
+              asset.price = quote.price ?? asset.price;
+              asset.changePercent = quote.changePercent ?? asset.changePercent;
+              asset.changeValue = quote.changeValue ?? asset.changeValue;
+              asset.min = quote.min ?? asset.min;
+              asset.max = quote.max ?? asset.max;
+              asset.prevClose = quote.prevClose ?? asset.prevClose;
+              if (quote.logoUrl) asset.logoUrl = quote.logoUrl;
+              asset.updatedAt = nowStr;
+              usedSources.add(via);
+              successCount++;
+              applyDividends(asset, quote.dividendHistory);
+              renderCards();
+            }
+          } catch (e) {
+            console.warn(`Aviso ao atualizar ${asset.ticker}:`, e.message);
+          }
+
+          // Proventos quando a Brapi não os trouxe: B3 (oficial) e, se falhar, Yahoo.
+          // No máximo uma consulta por dia por ativo.
+          if (asset.dividendCheckedOn !== dividendStamp()) {
+            try {
+              text.textContent = `Proventos (${i + 1}/${assets.length})...`;
+              let history = await fetchB3DividendHistory(asset);
+              if (history === undefined && getDataSource() !== 'brapi') history = await fetchYahooDividendHistory(asset.ticker);
+              if (applyDividends(asset, history)) renderCards();
+            } catch (e) {
+              console.warn(`Aviso proventos ${asset.ticker}:`, e.message);
+            }
+          }
+
+          // Indicadores da aba Análise (Brapi, qualquer que seja a fonte das cotações): uma vez por dia.
+          // Se falhar, não insiste nos demais ativos nesta atualização; com a cota esgotada, só amanhã.
+          if (asset.fundamentalsCheckedOn !== fundamentalsStamp() && !fundamentalsFailedThisRun && !brapiQuotaBlocked()) {
+            try {
+              text.textContent = `Indicadores (${i + 1}/${assets.length})...`;
+              await delay(160);
+              const f = await fetchBrapiFundamentals(asset.ticker, token);
+              if (f) {
+                asset.fundamentals = f;
+                asset.fundamentalsCheckedOn = fundamentalsStamp();
+              } else {
+                fundamentalsFailedThisRun = true;
+              }
+            } catch (e) {
+              fundamentalsFailedThisRun = true;
+              console.warn(`Aviso indicadores ${asset.ticker}:`, e.message);
+            }
+          }
+
+          if (i < assets.length - 1) {
+            await delay(160);
+          }
+        }
+
+        if (successCount > 0) {
+          saveAssets();
+          checkAlerts();
+          renderCards();
+          showToast(`✓ ${successCount} cotações atualizadas via ${[...usedSources].join(' + ')}!`);
+        } else {
+          throw new Error('Sem resposta da fonte de dados');
+        }
+      } catch (err) {
+        console.warn('Conexão offline/bloqueio:', err.message);
+        showToast('ℹ Não foi possível sincronizar as cotações. Exibindo dados locais.');
+        assets.forEach(a => a.updatedAt = nowStr);
+        saveAssets(); // guarda os proventos que tenham vindo mesmo sem cotação
+        checkAlerts();
+        renderCards();
+      } finally {
+        isFetching = false;
+        icon.classList.remove('spin');
+        btn.disabled = false;
+        text.textContent = 'Atualizar';
+        updateMarketStatus();
+        loadMarketData(); // depois das cotações, para não concorrer com o proxy/Brapi
+      }
+    };
+
+    // PAINEL DE MERCADO (LETREIRO): indicadores que ajudam a contextualizar compra e venda
+    // fmt: pts (pontos), brl, usd, pct (taxa % a.a./12m). A dica (hint) aparece ao passar o mouse.
+    const MARKET_ITEMS = [
+      { id: 'ibov', label: 'Ibovespa', fmt: 'pts', hint: 'Termômetro das ações brasileiras. Compare com a variação de cada ação: o movimento é do mercado ou só do papel?' },
+      { id: 'ifix', label: 'IFIX', fmt: 'pts', hint: 'Índice dos fundos imobiliários. Compare com seus FIIs para separar movimento do setor de movimento do fundo.' },
+      { id: 'selic', label: 'Selic meta', fmt: 'pct', unit: 'a.a.', hint: 'Juro básico. Selic alta torna a renda fixa mais atrativa frente a FIIs e ações; em queda tende a valorizar cotas de FIIs.' },
+      { id: 'cdi', label: 'CDI', fmt: 'pct', unit: 'a.a.', hint: 'Referência de rentabilidade. Compare com o dividend yield dos FIIs e com FIIs de papel indexados ao CDI (ex.: KNCR11).' },
+      { id: 'ipca', label: 'IPCA 12m', fmt: 'pct', unit: '12m', hint: 'Inflação acumulada. Afeta FIIs de papel atrelados ao IPCA, reajuste de aluguéis e o juro real.' },
+      { id: 'usd', label: 'Dólar', fmt: 'brl', hint: 'Câmbio. Influencia o ouro em reais (GOLD11) e empresas com receitas ou dívidas em dólar.' },
+      { id: 'eur', label: 'Euro', fmt: 'brl', hint: 'Câmbio do euro frente ao real.' },
+      { id: 'gold', label: 'Ouro (oz)', fmt: 'usd', hint: 'Ouro em dólar na bolsa de Nova York (COMEX). É a base do GOLD11.' },
+      { id: 'goldbrl', label: 'Ouro R$/g', fmt: 'brl', hint: 'Ouro em reais por grama (ouro em US$ × dólar ÷ 31,1035). Aproxima o movimento do GOLD11, que soma ouro e câmbio.' },
+      { id: 'brent', label: 'Petróleo Brent', fmt: 'usd', hint: 'Referência global de energia. Pressiona inflação, juros e o humor com mercados emergentes.' },
+      { id: 'sp500', label: 'S&P 500', fmt: 'pts', hint: 'Apetite global a risco. Quedas fortes costumam contagiar a bolsa brasileira.' },
+      { id: 'btc', label: 'Bitcoin', fmt: 'brl', hint: 'Termômetro de apetite a risco em ativos de maior volatilidade.' }
+    ];
+
+    const MARKET_YAHOO = { ibov: '^BVSP', ifix: 'IFIX.SA', gold: 'GC=F', brent: 'BZ=F', sp500: '^GSPC' };
+    const MARKET_BCB = { selic: 432, cdi: 4389, ipca: 13522 };
+    const MARKET_AWESOME = { usd: 'USDBRL', eur: 'EURBRL', btc: 'BTCBRL' };
+    const MARKET_MIN_INTERVAL = 5 * 60 * 1000; // evita sobrecarregar as fontes gratuitas
+
+    let marketData = {};
+    let lastMarketFetch = 0;
+    let isLoadingMarket = false;
+    let marketErrors = {};
+
+    const formatMarketValue = (item, v) => {
+      const nf = (min, max) => v.toLocaleString('pt-BR', { minimumFractionDigits: min, maximumFractionDigits: max });
+      if (item.fmt === 'pts') return nf(0, 0);
+      if (item.fmt === 'brl') return `R$ ${v >= 1000 ? nf(0, 0) : nf(2, 2)}`;
+      if (item.fmt === 'usd') return `US$ ${nf(2, 2)}`;
+      return `${nf(2, 2)}% ${item.unit || ''}`.trim();
+    };
+
+    const renderMarketTicker = () => {
+      const track = document.getElementById('ticker-track');
+      const available = MARKET_ITEMS.filter(it => marketData[it.id] && typeof marketData[it.id].value === 'number');
+      if (available.length === 0) {
+        const errs = Object.entries(marketErrors).map(([k, v]) => `${k}: ${v}`).join(' | ');
+        track.innerHTML = isLoadingMarket
+          ? '<span class="ticker-empty">Carregando indicadores de mercado...</span>'
+          : `<span class="ticker-empty" title="${errs}">Indicadores de mercado indisponíveis (${errs || 'sem detalhes'}). Clique em Atualizar para tentar de novo.</span>`;
+        track.style.animation = 'none';
+        return;
+      }
+
+      const html = available.map(it => {
+        const d = marketData[it.id];
+        const pct = d.changePercent;
+        let chg = '';
+        if (typeof pct === 'number') {
+          const cls = pct > 0 ? 'positive' : (pct < 0 ? 'negative' : 'neutral');
+          const arrow = pct > 0 ? '▲' : (pct < 0 ? '▼' : '●');
+          chg = `<span class="t-chg ${cls}">${arrow} ${formatPct(pct)}</span>`;
+        }
+        const asOf = d.asOf ? ` (ref.: ${d.asOf})` : '';
+        return `<span class="ticker-item" title="${it.hint}${asOf}"><span class="t-name">${it.label}</span><span class="t-val">${formatMarketValue(it, d.value)}</span>${chg}</span>`;
+      }).join('');
+
+      // conteúdo duplicado: a animação percorre metade da trilha e reinicia sem salto
+      track.innerHTML = html + html;
+      const half = track.scrollWidth / 2;
+      track.style.animation = `tickerScroll ${Math.max(45, half / 35)}s linear infinite`;
+    };
+
+    const saveMarketData = () => {
+      try { localStorage.setItem('b3_market_data', JSON.stringify(marketData)); } catch (e) { /* sem cache */ }
+    };
+
+    const loadMarketCache = () => {
+      try { marketData = JSON.parse(localStorage.getItem('b3_market_data')) || {}; } catch (e) { marketData = {}; }
+    };
+
+    const loadMarketData = async (force = false) => {
+      if (isLoadingMarket) return;
+      if (!force && Date.now() - lastMarketFetch < MARKET_MIN_INTERVAL) return;
+      isLoadingMarket = true;
+      let ok = 0;
+      marketErrors = {};
+      renderMarketTicker();
+
+      // Cada grupo vem de um servidor diferente e falha de forma independente
+      const loadFx = async () => {
+        const res = await fetchWithTimeout(`https://economia.awesomeapi.com.br/json/last/${Object.values(MARKET_AWESOME).map(c => c.replace('BRL', '-BRL')).join(',')}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        for (const [id, code] of Object.entries(MARKET_AWESOME)) {
+          const q = data[code];
+          if (q && !isNaN(parseFloat(q.bid))) {
+            marketData[id] = { value: parseFloat(q.bid), changePercent: parseFloat(q.pctChange) };
+            ok++;
+          }
+        }
+      };
+
+      const loadBcb = async () => {
+        // série a série: uma que falha (ex.: IPCA) não derruba as outras
+        for (const [id, serie] of Object.entries(MARKET_BCB)) {
+          try {
+            const res = await fetchWithTimeout(`https://api.bcb.gov.br/dados/serie/bcdata.sgs.${serie}/dados/ultimos/1?formato=json`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const row = (await res.json())[0];
+            const value = parseFloat(row && row.valor);
+            if (isNaN(value)) throw new Error('resposta sem valor');
+            marketData[id] = { value, changePercent: null, asOf: row.data };
+            ok++;
+          } catch (e) {
+            marketErrors[`BCB ${id}`] = e.message;
+          }
+        }
+      };
+
+      const loadYahoo = async () => {
+        // sequencial para não estourar o limite do proxy
+        for (const [id, symbol] of Object.entries(MARKET_YAHOO)) {
+          const meta = await fetchYahooMeta(symbol);
+          if (meta && typeof meta.regularMarketPrice === 'number') {
+            marketData[id] = { value: meta.regularMarketPrice, changePercent: meta.regularMarketChangePercent ?? meta.fulldayChangePercent ?? null };
+            ok++;
+          } else {
+            // sem rota funcionando: não repete a espera de todos os timeouts para cada símbolo
+            marketErrors['Yahoo'] = 'sem resposta (rota direta bloqueada e proxies indisponíveis)';
+            break;
+          }
+          await delay(160);
+        }
+      };
+
+      // desenha o painel assim que cada grupo termina, sem esperar o mais lento (Yahoo, via proxy)
+      const publish = () => {
+        // Ouro em R$/g, derivado do ouro em US$ e do dólar
+        const g = marketData.gold, u = marketData.usd;
+        if (g && u) {
+          const gp = typeof g.changePercent === 'number' ? g.changePercent : 0;
+          const up = typeof u.changePercent === 'number' ? u.changePercent : 0;
+          marketData.goldbrl = {
+            value: (g.value * u.value) / 31.1035,
+            changePercent: ((1 + gp / 100) * (1 + up / 100) - 1) * 100
+          };
+        }
+        if (ok > 0) {
+          lastMarketFetch = Date.now();
+          saveMarketData();
+        }
+        renderMarketTicker();
+        if (currentView === 'analysis') renderAnalysis(); // Selic/CDI/IPCA entram nas comparações
+      };
+
+      try {
+        await Promise.all([
+          loadFx().catch(e => { marketErrors['Câmbio'] = e.message; }).then(publish),
+          loadBcb().catch(e => { marketErrors['BCB'] = e.message; }).then(publish),
+          loadYahoo().catch(e => { marketErrors['Yahoo'] = e.message; }).then(publish)
+        ]);
+        if (Object.keys(marketErrors).length) console.warn('Painel de mercado, falhas:', marketErrors);
+      } finally {
+        isLoadingMarket = false;
+        renderMarketTicker();
+      }
+    };
+
+    // PERSISTÊNCIA LOCALSTORAGE
+    const saveAssets = () => {
+      localStorage.setItem('b3_portfolio_assets', JSON.stringify(assets));
+    };
+
+    const loadAssets = () => {
+      const saved = localStorage.getItem('b3_portfolio_assets');
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (!Array.isArray(parsed)) throw new Error('formato');
+          assets = startAssets().map(base => {
+            const found = parsed.find(p => p.ticker === base.ticker);
+            return found ? { ...base, ...found, logoUrl: base.logoUrl || found.logoUrl } : base;
+          });
+          // Ativos adicionados pelo usuário na interface (na versão publicada, todos os salvos)
+          parsed.forEach(p => {
+            if (p && p.ticker && (p.custom || EMPTY_START) && !assets.some(a => a.ticker === p.ticker)) assets.push(p);
+          });
+        } catch (e) {
+          assets = startAssets();
+        }
+      } else {
+        assets = startAssets();
+      }
+    };
+
+    const saveAlerts = () => {
+      localStorage.setItem('b3_price_alerts', JSON.stringify(alerts));
+    };
+
+    const loadAlerts = () => {
+      const saved = localStorage.getItem('b3_price_alerts');
+      if (saved) {
+        try {
+          alerts = JSON.parse(saved);
+        } catch (e) {
+          alerts = {};
+        }
+      } else {
+        alerts = {};
+      }
+    };
+
+    // MODAL DE ALERTA DE PREÇO
+    window.openAlertModal = (ticker) => {
+      const asset = assets.find(a => a.ticker === ticker);
+      if (!asset) return;
+
+      document.getElementById('alert-modal-title').textContent = `Alerta de Preço: ${asset.ticker}`;
+      document.getElementById('alert-ticker').value = asset.ticker;
+      document.getElementById('alert-ticker-name').textContent = asset.name;
+      document.getElementById('alert-current-price').textContent = formatBRL(asset.price);
+
+      const existingAlert = alerts[ticker];
+      if (existingAlert) {
+        document.getElementById('alert-condition').value = existingAlert.condition || 'gte';
+        document.getElementById('alert-target-price').value = existingAlert.targetPrice || '';
+        document.getElementById('alert-active').checked = existingAlert.active !== false;
+        document.getElementById('alert-btn-remove').style.display = 'block';
+      } else {
+        document.getElementById('alert-condition').value = 'gte';
+        document.getElementById('alert-target-price').value = (asset.price * 1.05).toFixed(2);
+        document.getElementById('alert-active').checked = true;
+        document.getElementById('alert-btn-remove').style.display = 'none';
+      }
+
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+
+      // Cálculo em tempo real da variação e distância para o alvo
+      const updateAlertPreview = () => {
+        const targetVal = parseFloat(document.getElementById('alert-target-price').value);
+        const previewEl = document.getElementById('alert-preview-diff');
+        if (!isNaN(targetVal) && targetVal > 0) {
+          const varVsAlert = ((asset.price - targetVal) / targetVal) * 100;
+          const varSign = varVsAlert > 0 ? '+' : '';
+          const neededPct = ((targetVal - asset.price) / asset.price) * 100;
+          const neededSign = neededPct > 0 ? '+' : '';
+          const diffAbs = Math.abs(targetVal - asset.price);
+          const color = varVsAlert >= 0 ? 'var(--green)' : 'var(--red)';
+
+          previewEl.innerHTML = `Variação da Cotação vs Alvo: <span style="color: ${color};">${varSign}${varVsAlert.toFixed(2).replace('.', ',')}%</span> &bull; Falta <strong>${neededSign}${neededPct.toFixed(2).replace('.', ',')}%</strong> (${formatBRL(diffAbs)})`;
+        } else {
+          previewEl.innerHTML = '';
+        }
+      };
+
+      document.getElementById('alert-target-price').oninput = updateAlertPreview;
+      updateAlertPreview();
+
+      document.getElementById('alert-modal').classList.add('open');
+    };
+
+    const closeAlertModal = () => {
+      document.getElementById('alert-modal').classList.remove('open');
+    };
+
+    document.getElementById('alert-modal-btn-close').addEventListener('click', closeAlertModal);
+    document.getElementById('alert-btn-cancel').addEventListener('click', closeAlertModal);
+
+    document.getElementById('alert-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const ticker = document.getElementById('alert-ticker').value;
+      const condition = document.getElementById('alert-condition').value;
+      const targetPrice = parseFloat(document.getElementById('alert-target-price').value);
+      const active = document.getElementById('alert-active').checked;
+
+      alerts[ticker] = {
+        condition,
+        targetPrice,
+        active,
+        triggered: false
+      };
+
+      saveAlerts();
+      checkAlerts();
+      renderCards();
+      closeAlertModal();
+      
+      const condSymbol = condition === 'gte' ? '≥' : '≤';
+      showToast(`✓ Alerta para ${ticker} configurado em ${condSymbol} ${formatBRL(targetPrice)}!`);
+    });
+
+    document.getElementById('alert-btn-remove').addEventListener('click', () => {
+      const ticker = document.getElementById('alert-ticker').value;
+      if (alerts[ticker]) {
+        delete alerts[ticker];
+        saveAlerts();
+        renderCards();
+        closeAlertModal();
+        showToast(`✓ Alerta de ${ticker} removido.`);
+      }
+    });
+
+    // POSIÇÃO DO USUÁRIO (COMPRAS EM LOTES)
+    const savePositions = () => {
+      localStorage.setItem('b3_positions', JSON.stringify(positions));
+    };
+
+    const newLotId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+    // aceita o formato antigo { qty, date } e converte para { lots: [...] }
+    const loadPositions = () => {
+      let raw;
+      try { raw = JSON.parse(localStorage.getItem('b3_positions')) || {}; } catch (e) { raw = {}; }
+      positions = {};
+      let migrated = false;
+      Object.entries(raw).forEach(([ticker, pos]) => {
+        if (pos && Array.isArray(pos.lots)) {
+          positions[ticker] = pos;
+        } else if (pos && pos.qty > 0 && pos.date) {
+          positions[ticker] = { lots: [{ id: newLotId(), qty: pos.qty, date: pos.date, price: null }] };
+          migrated = true;
+        }
+      });
+      if (migrated) savePositions();
+    };
+
+    // lotes em edição no modal (só vão para `positions` ao salvar)
+    let editingLots = [];
+    let editingAsset = null;
+
+    const renderLotsList = () => {
+      const box = document.getElementById('lots-list');
+      const unit = editingAsset.category === 'Ação' ? 'ações' : 'cotas';
+      const lots = editingLots.slice().sort((a, b) => a.date.localeCompare(b.date));
+      if (!lots.length) {
+        box.innerHTML = `<div class="lots-empty">Nenhuma compra registrada. Preencha abaixo e clique em "+ Adicionar".</div>`;
+      } else {
+        const total = lots.reduce((acc, l) => acc + l.qty, 0);
+        box.innerHTML = lots.map(l => `
+          <div class="lot-row">
+            <span><strong>${l.qty.toLocaleString('pt-BR')}</strong> ${unit}</span>
+            <span>${isoToBR(l.date)}</span>
+            <span class="pos-muted">${l.price > 0 ? formatBRL(l.price) : 'sem preço'}</span>
+            <button type="button" class="lot-remove" onclick="removeLot('${l.id}')" title="Remover esta compra">✕</button>
+          </div>`).join('')
+          + `<div class="lot-row lot-total"><span>Total: <strong>${total.toLocaleString('pt-BR')}</strong> ${unit}</span><span></span><span></span><span></span></div>`;
+      }
+      updatePositionPreview();
+    };
+
+    const updatePositionPreview = () => {
+      const el = document.getElementById('position-preview');
+      const asset = editingAsset;
+      const c = computePosition(asset, { lots: editingLots });
+      if (!c.totalQty) { el.innerHTML = ''; return; }
+      const unit = asset.category === 'Ação' ? 'ações' : 'cotas';
+      const parts = [];
+      if (c.hasHistory) {
+        parts.push(`Recebido desde a 1ª compra: <strong style="color: var(--green);">${formatBRL(c.received)}</strong> (${c.paidCount} pagamento${c.paidCount === 1 ? '' : 's'})`);
+        if (c.upcomingCount) parts.push(`A receber: ${formatBRL(c.upcoming)}`);
+        if (c.partial) parts.push(`⚠ Histórico disponível só a partir de ${isoToBR(c.oldest)}.`);
+      } else {
+        parts.push('Sem histórico de proventos carregado para este ativo.');
+      }
+      if (c.avgPrice !== null) parts.push(`Preço médio: ${formatBRL(c.avgPrice)}${c.avgPriceAll ? '' : ' (só lotes com preço)'}`);
+      if (c.magic !== null) {
+        parts.push(c.missing === 0
+          ? `✓ Já rende ${asset.category === 'Ação' ? '1 ação por pagamento' : '1 cota por mês'} (número mágico: ${c.magic}).`
+          : `Faltam <strong>${c.missing} ${unit}</strong> (${formatBRL(c.missingCost)}) para o número mágico de ${c.magic}.`);
+      }
+      el.innerHTML = parts.join('<br>');
+    };
+
+    window.removeLot = (id) => {
+      editingLots = editingLots.filter(l => l.id !== id);
+      renderLotsList();
+    };
+
+    // adiciona a compra digitada; devolve false se os campos estiverem inválidos
+    const addLotFromInputs = (silent = false) => {
+      const qtyEl = document.getElementById('lot-qty');
+      const dateEl = document.getElementById('lot-date');
+      const priceEl = document.getElementById('lot-price');
+      const qty = parseInt(qtyEl.value, 10);
+      const date = dateEl.value;
+      const price = parseFloat(priceEl.value);
+      if (!(qty > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        if (!silent) showToast('ℹ Informe a quantidade e a data da compra.');
+        return false;
+      }
+      if (date > todayISO()) {
+        if (!silent) showToast('ℹ A data da compra não pode ser no futuro.');
+        return false;
+      }
+      editingLots.push({ id: newLotId(), qty, date, price: price > 0 ? price : null });
+      qtyEl.value = '';
+      priceEl.value = '';
+      dateEl.value = todayISO();
+      renderLotsList();
+      qtyEl.focus();
+      return true;
+    };
+
+    window.openPositionModal = (ticker) => {
+      const asset = assets.find(a => a.ticker === ticker);
+      if (!asset) return;
+      editingAsset = asset;
+      editingLots = (positions[ticker]?.lots || []).map(l => ({ ...l }));
+      const unit = asset.category === 'Ação' ? 'ações' : 'cotas';
+
+      document.getElementById('position-modal-title').textContent = `Minha Posição: ${asset.ticker}`;
+      document.getElementById('position-asset-name').textContent = asset.name;
+      document.getElementById('position-ticker').value = ticker;
+      document.getElementById('lot-qty-label').textContent = `Quantidade de ${unit}`;
+      document.getElementById('lot-qty').value = '';
+      document.getElementById('lot-price').value = '';
+      const dateEl = document.getElementById('lot-date');
+      dateEl.value = todayISO();
+      dateEl.max = todayISO();
+      document.getElementById('position-btn-remove').style.display = positions[ticker] ? 'block' : 'none';
+
+      renderLotsList();
+      document.getElementById('position-modal').classList.add('open');
+      document.getElementById('lot-qty').focus();
+    };
+
+    const closePositionModal = () => {
+      document.getElementById('position-modal').classList.remove('open');
+      editingLots = [];
+      editingAsset = null;
+    };
+
+    document.getElementById('position-modal-btn-close').addEventListener('click', closePositionModal);
+    document.getElementById('position-btn-cancel').addEventListener('click', closePositionModal);
+    document.getElementById('lot-btn-add').addEventListener('click', () => addLotFromInputs());
+
+    // Enter nos campos da compra adiciona o lote em vez de salvar o formulário
+    ['lot-qty', 'lot-date', 'lot-price'].forEach(id => {
+      document.getElementById(id).addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addLotFromInputs();
+        }
+      });
+    });
+
+    document.getElementById('position-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const ticker = document.getElementById('position-ticker').value;
+      // compra digitada e não adicionada: adiciona antes de salvar
+      if (document.getElementById('lot-qty').value) {
+        if (!addLotFromInputs()) return;
+      }
+      if (editingLots.length) {
+        positions[ticker] = { lots: editingLots.map(({ id, qty, date, price }) => ({ id, qty, date, price })) };
+      } else {
+        delete positions[ticker];
+      }
+      savePositions();
+      renderCards();
+      closePositionModal();
+      showToast(positions[ticker] ? `✓ Posição de ${ticker} salva!` : `✓ Posição de ${ticker} removida.`);
+    });
+
+    document.getElementById('position-btn-remove').addEventListener('click', () => {
+      const ticker = document.getElementById('position-ticker').value;
+      if (positions[ticker] && confirm(`Apagar todas as compras registradas de ${ticker}?`)) {
+        delete positions[ticker];
+        savePositions();
+        renderCards();
+        closePositionModal();
+        showToast(`✓ Posição de ${ticker} removida.`);
+      }
+    });
+
+    // POPUP DE AVISO: ALVO ATINGIDO (MODAL EM DESTAQUE)
+    let currentTriggeredTicker = null;
+
+    const showTargetReachedModal = (asset, alertConfig) => {
+      currentTriggeredTicker = asset.ticker;
+      const modal = document.getElementById('target-reached-modal');
+      const sym = alertConfig.condition === 'gte' ? '≥' : '≤';
+      const target = alertConfig.targetPrice;
+      const varVsAlert = ((asset.price - target) / target) * 100;
+      const varSign = varVsAlert > 0 ? '+' : '';
+      const varFormatted = `${varSign}${varVsAlert.toFixed(2).replace('.', ',')}%`;
+
+      document.getElementById('reached-ticker').textContent = asset.ticker;
+      document.getElementById('reached-name').textContent = asset.name;
+      document.getElementById('reached-price').textContent = formatBRL(asset.price);
+      document.getElementById('reached-target').textContent = `${sym} ${formatBRL(target)}`;
+      document.getElementById('reached-diff').textContent = `${varFormatted} vs Alvo`;
+
+      const logo = document.getElementById('reached-logo');
+      if (asset.logoUrl) {
+        logo.src = asset.logoUrl;
+        logo.style.display = 'block';
+      } else {
+        logo.style.display = 'none';
+      }
+
+      const badge = document.getElementById('reached-badge');
+      badge.textContent = asset.category;
+      badge.className = `badge ${asset.category === 'Ação' ? 'badge-acao' : (asset.category === 'ETF' ? 'badge-etf' : 'badge-fii')}`;
+
+      modal.classList.add('open');
+    };
+
+    const closeTargetReachedModal = () => {
+      document.getElementById('target-reached-modal').classList.remove('open');
+    };
+
+    document.getElementById('reached-btn-close').addEventListener('click', closeTargetReachedModal);
+    document.getElementById('reached-btn-edit').addEventListener('click', () => {
+      closeTargetReachedModal();
+      if (currentTriggeredTicker) {
+        openAlertModal(currentTriggeredTicker);
+      }
+    });
+
+    // MODAL DE EDIÇÃO MANUAL
+    window.openEditModal = (ticker) => {
+      const asset = assets.find(a => a.ticker === ticker);
+      if (!asset) return;
+
+      document.getElementById('modal-title').textContent = `Editar Cotação: ${asset.ticker}`;
+      document.getElementById('edit-ticker').value = asset.ticker;
+      document.getElementById('edit-price').value = asset.price;
+      document.getElementById('edit-change-pct').value = asset.changePercent;
+      document.getElementById('edit-min').value = asset.min;
+      document.getElementById('edit-max').value = asset.max;
+
+      document.getElementById('edit-modal').classList.add('open');
+    };
+
+    const closeEditModal = () => {
+      document.getElementById('edit-modal').classList.remove('open');
+    };
+
+    document.getElementById('modal-btn-close').addEventListener('click', closeEditModal);
+    document.getElementById('modal-btn-cancel').addEventListener('click', closeEditModal);
+
+    document.getElementById('edit-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const ticker = document.getElementById('edit-ticker').value;
+      const asset = assets.find(a => a.ticker === ticker);
+      if (!asset) return;
+
+      asset.price = parseFloat(document.getElementById('edit-price').value);
+      asset.changePercent = parseFloat(document.getElementById('edit-change-pct').value);
+      asset.min = parseFloat(document.getElementById('edit-min').value) || asset.min;
+      asset.max = parseFloat(document.getElementById('edit-max').value) || asset.max;
+      asset.updatedAt = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' (manual)';
+
+      saveAssets();
+      checkAlerts();
+      renderCards();
+      closeEditModal();
+      showToast(`✓ Cotação de ${ticker} atualizada com sucesso!`);
+    });
+
+    // ADICIONAR / REMOVER ATIVO PELA INTERFACE
+    window.removeAsset = (ticker) => {
+      if (!confirm(`Remover ${ticker} da lista?`)) return;
+      assets = assets.filter(a => a.ticker !== ticker);
+      delete alerts[ticker];
+      saveAssets();
+      saveAlerts();
+      renderCards();
+      showToast(`✓ ${ticker} removido.`);
+    };
+
+    document.getElementById('add-asset-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const ticker = document.getElementById('new-ticker').value.trim().toUpperCase();
+      const type = document.getElementById('new-category').value;
+      const btn = document.getElementById('btn-add-asset');
+
+      if (!/^[A-Z]{4}\d{1,2}$/.test(ticker)) {
+        showToast('⚠️ Código inválido. Exemplo: DVFF11, PETR4.');
+        return;
+      }
+      if (assets.some(a => a.ticker === ticker)) {
+        showToast(`⚠️ ${ticker} já está na lista.`);
+        return;
+      }
+
+      const token = localStorage.getItem('b3_brapi_token') || BRAPI_TOKEN_DEFAULT;
+      btn.disabled = true;
+      btn.textContent = 'Buscando...';
+      try {
+        if (isFetching) throw new Error('aguarde a atualização em andamento terminar');
+        const { quote: item } = await fetchQuote(ticker, token);
+        if (!item) throw new Error('Ativo não encontrado ou fonte indisponível');
+
+        const asset = {
+          ticker,
+          name: item.name || ticker,
+          category: type === 'Fiagro' ? 'FII' : type,
+          price: item.price ?? 0,
+          changePercent: item.changePercent ?? 0,
+          changeValue: item.changeValue ?? 0,
+          min: item.min ?? 0,
+          max: item.max ?? 0,
+          prevClose: item.prevClose ?? 0,
+          logoUrl: item.logoUrl || `https://icons.brapi.dev/icons/${ticker}.svg`,
+          updatedAt: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+          custom: true
+        };
+        if (type === 'Fiagro') asset.siPath = 'fiagros';
+
+        assets.push(asset);
+        saveAssets();
+        renderCards();
+        document.getElementById('new-ticker').value = '';
+        showToast(`✓ ${ticker} adicionado!`);
+      } catch (err) {
+        showToast(`⚠️ Não foi possível adicionar ${ticker}: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '+ Adicionar Ativo';
+      }
+    });
+
+    // TEMA (DARK / LIGHT)
+    // cor da barra de status do celular acompanha o tema
+    const syncThemeColor = (theme) => {
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', theme === 'light' ? '#f4f6fa' : '#0b0e14');
+    };
+
+    const initTheme = () => {
+      const savedTheme = localStorage.getItem('b3_theme') || 'dark';
+      document.documentElement.className = savedTheme;
+      document.getElementById('theme-icon').textContent = savedTheme === 'dark' ? '🌙' : '☀️';
+      syncThemeColor(savedTheme);
+    };
+
+    document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+      const isDark = document.documentElement.classList.contains('dark');
+      const nextTheme = isDark ? 'light' : 'dark';
+      document.documentElement.className = nextTheme;
+      localStorage.setItem('b3_theme', nextTheme);
+      document.getElementById('theme-icon').textContent = nextTheme === 'dark' ? '🌙' : '☀️';
+      syncThemeColor(nextTheme);
+    });
+
+    // APLICATIVO NO CELULAR: ícone desenhado em canvas e manifesto montado aqui, sem arquivos extras.
+    // Só funciona com o arquivo publicado em um endereço https (em file:// o navegador ignora o manifesto).
+    const drawAppIcon = (size) => {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, size, size);
+      g.addColorStop(0, '#1e3a8a');
+      g.addColorStop(1, '#3b82f6');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, size, size); // quadrado cheio: o sistema recorta no formato do ícone
+      // "PB" grande + "3" menor e elevado (expoente), o conjunto centralizado (igual aos PNGs do publicar.ps1)
+      const family = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+      const mainFont = `800 ${Math.round(size * 0.30)}px ${family}`;
+      const supFont = `800 ${Math.round(size * 0.17)}px ${family}`;
+      ctx.fillStyle = '#ffffff';
+      ctx.textBaseline = 'alphabetic';
+      ctx.font = mainFont;
+      const wMain = ctx.measureText('PB').width;
+      ctx.font = supFont;
+      const wSup = ctx.measureText('3').width;
+      const gap = size * 0.01;
+      const x = (size - (wMain + gap + wSup)) / 2;
+      const base = size * 0.61; // linha de base do "PB"
+      ctx.font = mainFont;
+      ctx.fillText('PB', x, base);
+      ctx.font = supFont;
+      ctx.fillText('3', x + wMain + gap, base - size * 0.13);
+      return c.toDataURL('image/png');
+    };
+
+    const setupMobileApp = () => {
+      // versão PWA (pasta publicar/, gerada por publicar.ps1): manifesto, ícones e sw.js são arquivos reais
+      if (document.documentElement.dataset.pwa === '1') {
+        if ('serviceWorker' in navigator && location.protocol === 'https:') {
+          navigator.serviceWorker.register('sw.js').catch(e => console.warn('Service worker não registrado:', e));
+        }
+        return;
+      }
+      try {
+        const icon192 = drawAppIcon(192);
+        const icon512 = drawAppIcon(512);
+        document.getElementById('app-touch-icon').href = drawAppIcon(180);
+        document.getElementById('app-favicon').href = icon192;
+        if (!/^https?:$/.test(location.protocol)) return;
+        const here = location.href.split('#')[0].split('?')[0];
+        const scope = here.slice(0, here.lastIndexOf('/') + 1);
+        const manifest = {
+          name: 'Painel de Cotações B3',
+          short_name: 'Painel B3',
+          id: here,
+          start_url: here,
+          scope,
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#0b0e14',
+          theme_color: '#0b0e14',
+          lang: 'pt-BR',
+          icons: [
+            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+        document.getElementById('app-manifest').href =
+          'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+      } catch (e) {
+        console.warn('Configuração de app móvel indisponível:', e);
+      }
+    };
+
+    // CONFIGURAÇÕES E TOKEN BRAPI
+    const initSettings = () => {
+      const savedToken = localStorage.getItem('b3_brapi_token') || BRAPI_TOKEN_DEFAULT;
+      const savedInterval = localStorage.getItem('b3_auto_refresh') || '60';
+
+      document.getElementById('brapi-token').value = savedToken;
+      document.getElementById('auto-refresh-interval').value = savedInterval;
+      document.getElementById('data-source').value = getDataSource();
+
+      setupAutoRefresh(parseInt(savedInterval, 10));
+    };
+
+    document.getElementById('btn-settings-toggle').addEventListener('click', () => {
+      document.getElementById('settings-drawer').classList.toggle('open');
+    });
+
+    document.getElementById('btn-save-settings').addEventListener('click', () => {
+      const token = document.getElementById('brapi-token').value.trim();
+      const interval = parseInt(document.getElementById('auto-refresh-interval').value, 10);
+
+      localStorage.setItem('b3_brapi_token', token);
+      localStorage.setItem('b3_auto_refresh', interval);
+      localStorage.setItem('b3_data_source', document.getElementById('data-source').value);
+
+      setupAutoRefresh(interval);
+      document.getElementById('settings-drawer').classList.remove('open');
+      showToast('✓ Configurações salvas!');
+      fetchQuotes();
+    });
+
+    document.getElementById('btn-reset-baseline').addEventListener('click', () => {
+      if (confirm('Deseja restaurar todas as cotações para os valores padrão de referência?')) {
+        localStorage.removeItem('b3_portfolio_assets');
+        assets = startAssets();
+        saveAssets();
+        checkAlerts();
+        renderCards();
+        showToast('✓ Valores restaurados para a referência inicial!');
+      }
+    });
+
+    // BACKUP (EXPORTAR / IMPORTAR) — o localStorage fica preso ao navegador;
+    // o arquivo .json permite guardar os dados e levá-los para outro navegador/PC.
+    // O token da Brapi fica de fora de propósito.
+    const BACKUP_KEYS = ['b3_portfolio_assets', 'b3_price_alerts', 'b3_positions', 'b3_theme', 'b3_auto_refresh', 'b3_data_source', 'b3_summary_period', 'b3_view', 'b3_analysis_sort'];
+
+    document.getElementById('btn-export-backup').addEventListener('click', () => {
+      const data = {};
+      BACKUP_KEYS.forEach(k => {
+        const v = localStorage.getItem(k);
+        if (v !== null) data[k] = v;
+      });
+      const backup = { app: 'painel-b3', version: 1, exportedAt: new Date().toISOString(), data };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup-painel-b3-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('✓ Backup exportado! Guarde o arquivo em local seguro.');
+    });
+
+    document.getElementById('btn-import-backup').addEventListener('click', () => {
+      document.getElementById('import-backup-file').click();
+    });
+
+    document.getElementById('import-backup-file').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        const backup = JSON.parse(await file.text());
+        if (!backup || backup.app !== 'painel-b3' || typeof backup.data !== 'object') throw new Error('formato');
+        if (!confirm('Importar este backup? Os ativos adicionados, posições e alertas atuais serão substituídos.')) return;
+        BACKUP_KEYS.forEach(k => {
+          if (typeof backup.data[k] === 'string') localStorage.setItem(k, backup.data[k]);
+        });
+        location.reload();
+      } catch (err) {
+        alert('Arquivo de backup inválido.');
+      }
+    });
+
+    // AUTO-REFRESH TIMER
+    const setupAutoRefresh = (seconds) => {
+      if (autoRefreshTimer) {
+        clearInterval(autoRefreshTimer);
+        autoRefreshTimer = null;
+      }
+
+      if (seconds > 0) {
+        autoRefreshTimer = setInterval(() => {
+          fetchQuotes();
+        }, seconds * 1000);
+      }
+    };
+
+    // EVENTOS GLOBAIS
+    document.getElementById('btn-refresh').addEventListener('click', async () => {
+      await fetchQuotes();
+      loadMarketData(true);
+    });
+
+    // TESTE DE ALERTA NO NOTEBOOK (WINDOWS + POPUP)
+    document.getElementById('btn-test-desktop-alert').addEventListener('click', async () => {
+      // Solicita permissão se ainda não concedida
+      if ('Notification' in window && Notification.permission !== 'granted') {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') {
+          showToast('⚠️ Permissão de notificações do Windows não concedida.');
+        }
+      }
+
+      const sampleAsset = assets.find(a => a.ticker === 'EQTL3') || assets[0];
+      if (!sampleAsset) {
+        showToast('⚠️ Adicione um ativo antes de testar o alerta.');
+        return;
+      }
+      const sampleAlert = {
+        condition: 'gte',
+        targetPrice: sampleAsset.price,
+        active: true,
+        triggered: true
+      };
+
+      playAlertSound();
+      showTargetReachedModal(sampleAsset, sampleAlert);
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          const notif = new Notification(`🎯 TESTE: ALVO ATINGIDO (${sampleAsset.ticker})`, {
+            body: `Cotação: ${formatBRL(sampleAsset.price)} | Meta Atingida no Windows!\nNotificação fixa na tela do notebook.`,
+            icon: sampleAsset.logoUrl || 'https://brapi.dev/favicon.ico',
+            requireInteraction: true,
+            tag: `b3-alert-test`
+          });
+          notif.onclick = () => {
+            window.focus();
+            showTargetReachedModal(sampleAsset, sampleAlert);
+          };
+        } catch (e) {
+          console.warn('Erro na notificação de teste:', e);
+        }
+      }
+      showToast('✓ Demonstração disparada no Windows e no Popup!');
+    });
+
+    // FECHAR MODAL COM ESC
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeTargetReachedModal();
+        closeAlertModal();
+        closeEditModal();
+        document.getElementById('settings-drawer').classList.remove('open');
+      }
+    });
+
+    // INICIALIZAÇÃO
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      setupMobileApp();
+      // pede ao navegador para não apagar os dados sozinho (limpeza automática de armazenamento)
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+      loadAssets();
+      loadAlerts();
+      loadPositions();
+      const summarySel = document.getElementById('summary-period');
+      const savedPeriod = localStorage.getItem('b3_summary_period');
+      if (savedPeriod && summarySel.querySelector(`option[value="${savedPeriod}"]`)) summarySel.value = savedPeriod;
+      summarySel.addEventListener('change', () => {
+        localStorage.setItem('b3_summary_period', summarySel.value);
+        renderPortfolioSummary();
+      });
+      // aba Análise: ordenação, recarga dos indicadores e troca de aba
+      const sortSel = document.getElementById('analysis-sort');
+      const savedSort = localStorage.getItem('b3_analysis_sort');
+      if (savedSort && sortSel.querySelector(`option[value="${savedSort}"]`)) sortSel.value = savedSort;
+      sortSel.addEventListener('change', () => {
+        localStorage.setItem('b3_analysis_sort', sortSel.value);
+        renderAnalysis();
+      });
+      document.getElementById('btn-reload-fundamentals').addEventListener('click', () => {
+        if (isFetching) { showToast('ℹ Aguarde a atualização em andamento terminar.'); return; }
+        assets.forEach(a => { delete a.fundamentalsCheckedOn; });
+        fetchQuotes();
+      });
+      document.querySelectorAll('.view-tab').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+      loadMarketCache();
+      checkAlerts();
+      renderCards();
+      setView(localStorage.getItem('b3_view') || 'quotes');
+      renderMarketTicker();
+      loadMarketData(true); // não espera as cotações: as fontes são independentes
+      initSettings();
+      updateMarketStatus();
+      setInterval(updateMarketStatus, 60000);
+
+      // Busca imediata das cotações em tempo real com a chave Brapi
+      fetchQuotes();
+    });
+  </script>
+</body>
+</html>
