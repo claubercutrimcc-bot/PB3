@@ -2357,12 +2357,11 @@
       document.getElementById('pulse-up').textContent = upCount;
       document.getElementById('pulse-down').textContent = downCount;
 
-      if (best) {
-        document.getElementById('pulse-best').textContent = `${best.ticker} (${formatPct(best.changePercent)})`;
-      }
-      if (worst) {
-        document.getElementById('pulse-worst').textContent = `${worst.ticker} (${formatPct(worst.changePercent)})`;
-      }
+      // só mostra "maior alta" se alguém subiu, e "maior queda" se alguém caiu
+      document.getElementById('pulse-best').textContent = best && best.changePercent > 0
+        ? `${best.ticker} (${formatPct(best.changePercent)})` : 'Nenhuma';
+      document.getElementById('pulse-worst').textContent = worst && worst.changePercent < 0
+        ? `${worst.ticker} (${formatPct(worst.changePercent)})` : 'Nenhuma';
 
       const activeAlertsCount = Object.values(alerts).filter(a => a.active).length;
       document.getElementById('pulse-alerts').textContent = activeAlertsCount;
@@ -3002,8 +3001,11 @@
     // a data ex é 1 a 5 dias depois da data com; sem data com, a data ex fica até 45 dias antes do pagamento.
     const dayDiff = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
     const sameValue = (a, b) => Math.abs(a - b) < 0.0005;
+    // entre fontes diferentes o valor pode vir ajustado (o Yahoo corrige proventos antigos por eventos
+    // como desdobramento: KNCR11 R$ 1,13 na B3 aparece como 1,129381 no Yahoo): tolera 3% de diferença
+    const closeValue = (a, b) => Math.abs(a - b) <= 0.03 * Math.max(a, b);
     const exMatches = (exOnly, full) => {
-      if (!exOnly.ex || !sameValue(exOnly.value, full.value)) return null;
+      if (!exOnly.ex || !closeValue(exOnly.value, full.value)) return null;
       if (full.com) { const d = dayDiff(full.com, exOnly.ex); return d >= 1 && d <= 5 ? d : null; }
       if (full.pay) { const d = dayDiff(exOnly.ex, full.pay); return d >= 0 && d <= 45 ? d : null; }
       return null;
@@ -3039,7 +3041,10 @@
           used.add(idx);
         }
       });
-      return list;
+      // limpeza: provento do Yahoo (só data ex) que já existe na versão da B3/Brapi sai da lista
+      // (corrige duplicados gravados antes da tolerância de valor acima)
+      const full = list.filter(d => d.pay);
+      return list.filter(d => d.pay || !full.some(f => exMatches(d, f) !== null));
     };
 
     // grava histórico e último provento no ativo (history undefined = consulta falhou: não mexe)
