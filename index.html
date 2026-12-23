@@ -2859,10 +2859,53 @@
       return false;
     };
 
+    // JUNTA o histórico novo com o já salvo: um provento registrado nunca sai do histórico.
+    // Antes, cada consulta diária substituía a lista inteira; quando a fonte devolvia só os pagamentos
+    // recentes (ou o Yahoo, que não tem vários FIIs/Fiagros, entrava no lugar da B3), os antigos sumiam
+    // e "Proventos Recebidos" caía.
+    // Mesmo provento = mesmo valor e mesma data de pagamento (ou mesma data ex, nos do Yahoo). Um provento
+    // do Yahoo (só data ex) e o mesmo provento da B3/Brapi (data com e de pagamento) também são reconhecidos:
+    // a data ex é 1 a 5 dias depois da data com; sem data com, a data ex fica até 45 dias antes do pagamento.
+    const dayDiff = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+    const sameValue = (a, b) => Math.abs(a - b) < 0.0005;
+    const exMatches = (exOnly, full) => {
+      if (!exOnly.ex || !sameValue(exOnly.value, full.value)) return null;
+      if (full.com) { const d = dayDiff(full.com, exOnly.ex); return d >= 1 && d <= 5 ? d : null; }
+      if (full.pay) { const d = dayDiff(exOnly.ex, full.pay); return d >= 0 && d <= 45 ? d : null; }
+      return null;
+    };
+    const mergeHistory = (saved, incoming) => {
+      const list = (saved || []).map(d => ({ ...d }));
+      const used = new Set(); // cada provento salvo casa com no máximo um da consulta nova
+      incoming.forEach(n => {
+        // 1) o mesmo provento, vindo da mesma fonte: atualiza os campos (data com, tipo)
+        let idx = list.findIndex((d, i) => !used.has(i) && sameValue(d.value, n.value)
+          && (n.pay ? d.pay === n.pay : (!d.pay && d.ex && d.ex === n.ex)));
+        // 2) mesmo provento entre Yahoo e B3/Brapi: fica a versão com data de pagamento
+        if (idx < 0) {
+          let best = null;
+          list.forEach((d, i) => {
+            if (used.has(i)) return;
+            const diff = n.pay ? (d.pay ? null : exMatches(d, n)) : (d.pay ? exMatches(n, d) : null);
+            if (diff !== null && (!best || diff < best.diff)) best = { i, diff };
+          });
+          if (best) idx = best.i;
+        }
+        if (idx < 0) {
+          list.push({ ...n });
+          used.add(list.length - 1);
+        } else {
+          if (n.pay || !list[idx].pay) list[idx] = { ...list[idx], ...n, label: n.label || list[idx].label };
+          used.add(idx);
+        }
+      });
+      return list;
+    };
+
     // grava histórico e último provento no ativo (history undefined = consulta falhou: não mexe)
     const applyDividends = (asset, history) => {
       if (history === undefined) return false;
-      asset.dividendHistory = sortHistory(history).slice(0, 150);
+      asset.dividendHistory = sortHistory(mergeHistory(asset.dividendHistory, history)).slice(0, 300);
       asset.lastDividend = lastPaidDividend(asset.dividendHistory);
       asset.dividendCheckedOn = dividendStamp();
       return true;
