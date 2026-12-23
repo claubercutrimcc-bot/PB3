@@ -735,6 +735,69 @@
       border-bottom: none;
     }
 
+    /* CARDS CLICÁVEIS DO RESUMO (Proventos Recebidos / A Receber) */
+    .pulse-card.clickable {
+      cursor: pointer;
+    }
+
+    .pulse-card.clickable:hover {
+      border-color: var(--accent);
+      background-color: var(--bg-card-hover);
+    }
+
+    .pulse-card.clickable .pulse-label::after {
+      content: ' ›';
+      color: var(--accent);
+    }
+
+    /* DETALHE DOS PROVENTOS (modal) */
+    .div-detail {
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      max-height: 60vh;
+      overflow-y: auto;
+      font-size: 0.8rem;
+    }
+
+    .div-month {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 10px;
+      background-color: var(--bg-surface);
+      font-weight: 700;
+      font-size: 0.75rem;
+      position: sticky;
+      top: 0;
+    }
+
+    .div-row {
+      display: grid;
+      grid-template-columns: 44px 1fr auto;
+      gap: 8px;
+      align-items: baseline;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border-color);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .div-row:last-child {
+      border-bottom: none;
+    }
+
+    .div-row small {
+      display: block;
+      color: var(--text-secondary);
+      font-size: 0.72rem;
+    }
+
+    .div-total {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
     .lot-total {
       background-color: var(--bg-surface);
     }
@@ -1404,12 +1467,12 @@
         <span class="pulse-val" id="sum-current">R$ 0,00</span>
         <span class="summary-note" id="sum-current-note"></span>
       </div>
-      <div class="pulse-card">
+      <div class="pulse-card clickable" id="card-received" role="button" tabindex="0" title="Toque para ver cada pagamento recebido">
         <span class="pulse-label">Proventos Recebidos</span>
         <span class="pulse-val" style="color: var(--green);" id="sum-received">R$ 0,00</span>
         <span class="summary-note" id="sum-received-note"></span>
       </div>
-      <div class="pulse-card">
+      <div class="pulse-card clickable" id="card-upcoming" role="button" tabindex="0" title="Toque para ver cada pagamento a receber">
         <span class="pulse-label">A Receber</span>
         <span class="pulse-val" id="sum-upcoming">R$ 0,00</span>
         <span class="summary-note" id="sum-upcoming-note"></span>
@@ -1659,6 +1722,19 @@
           <button type="submit" class="btn btn-primary">Salvar Alteração</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: DETALHE DOS PROVENTOS (aberto pelos cards Proventos Recebidos / A Receber) -->
+  <div id="dividends-modal" class="modal-backdrop">
+    <div class="modal" style="max-width: 520px;">
+      <div class="modal-header">
+        <h3 id="dividends-modal-title">Proventos</h3>
+        <button id="dividends-modal-btn-close" class="modal-close">&times;</button>
+      </div>
+      <p id="dividends-modal-sub" style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 10px;"></p>
+      <div id="dividends-modal-list" class="div-detail"></div>
+      <div class="div-total"><span>Total</span><span id="dividends-modal-total">R$ 0,00</span></div>
     </div>
   </div>
 
@@ -2008,6 +2084,58 @@
       return '0000-00-00';
     };
 
+    // DETALHE DOS PROVENTOS: lista cada pagamento (data, ativo, quantidade × valor) agrupado por mês
+    let summaryDetail = { received: [], upcoming: [], period: 'all', partial: false };
+    const PERIOD_NAMES = { all: 'desde o início', month: 'no mês atual', year: 'no ano atual', '12m': 'nos últimos 12 meses' };
+
+    const openDividendsModal = (kind) => {
+      const isUpcoming = kind === 'upcoming';
+      const items = (isUpcoming ? summaryDetail.upcoming : summaryDetail.received).slice()
+        .sort((a, b) => (isUpcoming ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)) || a.ticker.localeCompare(b.ticker));
+      const total = items.reduce((acc, i) => acc + i.total, 0);
+
+      document.getElementById('dividends-modal-title').textContent = isUpcoming ? '📅 Proventos a Receber' : '💰 Proventos Recebidos';
+      let sub = isUpcoming
+        ? 'Pagamentos já anunciados, com data futura, para as cotas/ações que você já tinha na data com.'
+        : `Pagamentos ${PERIOD_NAMES[summaryDetail.period] || ''}, calculados pelas cotas/ações que você tinha em cada data com.`;
+      if (!isUpcoming && summaryDetail.partial) sub += ' ⚠ Histórico incompleto em algum ativo: o total pode ser maior.';
+      document.getElementById('dividends-modal-sub').textContent = sub;
+      document.getElementById('dividends-modal-total').textContent = formatBRL(total);
+
+      const box = document.getElementById('dividends-modal-list');
+      if (!items.length) {
+        box.innerHTML = `<div class="lots-empty">${isUpcoming ? 'Nenhum pagamento anunciado para as suas posições.' : 'Nenhum pagamento no período.'}</div>`;
+      } else {
+        const months = [];
+        items.forEach(i => {
+          const key = i.date.slice(0, 7);
+          let m = months[months.length - 1];
+          if (!m || m.key !== key) { m = { key, items: [], total: 0 }; months.push(m); }
+          m.items.push(i);
+          m.total += i.total;
+        });
+        const monthName = (key) => { const t = new Date(`${key}-15T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); };
+        box.innerHTML = months.map(m => `
+          <div class="div-month"><span>${monthName(m.key)}</span><span>${formatBRL(m.total)}</span></div>
+          ${m.items.map(i => {
+            const unit = i.category === 'Ação' ? (i.qty === 1 ? 'ação' : 'ações') : (i.qty === 1 ? 'cota' : 'cotas');
+            const per = i.value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 4 });
+            const kindTxt = [i.label, i.exOnly ? 'data ex (sem data de pagamento)' : ''].filter(Boolean).join(' · ');
+            return `
+          <div class="div-row">
+            <span class="pos-muted">${i.date.slice(8, 10)}/${i.date.slice(5, 7)}</span>
+            <span><strong>${i.ticker}</strong><small>${i.qty.toLocaleString('pt-BR')} ${unit} × ${per}${kindTxt ? ` · ${kindTxt}` : ''}</small></span>
+            <strong class="${isUpcoming ? '' : 'pos-green'}">${formatBRL(i.total)}</strong>
+          </div>`;
+          }).join('')}`).join('');
+      }
+      document.getElementById('dividends-modal').classList.add('open');
+    };
+
+    const closeDividendsModal = () => {
+      document.getElementById('dividends-modal').classList.remove('open');
+    };
+
     const renderPortfolioSummary = () => {
       const sel = document.getElementById('summary-period');
       if (!sel) return;
@@ -2017,6 +2145,7 @@
 
       let invested = 0, unpricedLots = 0, current = 0, currentPriced = 0, holdings = 0;
       let received = 0, paidCount = 0, upcoming = 0, nextPay = null, partial = false;
+      const receivedItems = [], upcomingItems = []; // detalhe para o modal (openDividendsModal)
 
       assets.forEach(asset => {
         const lots = positionLots(positions[asset.ticker]);
@@ -2042,15 +2171,20 @@
           const q = lots.reduce((acc, l) => acc + (isEligible(d, l.date) ? l.qty : 0), 0);
           if (!q) return;
           const date = dividendDate(d);
+          const item = { date, ticker: asset.ticker, category: asset.category, qty: q, value: d.value, total: q * d.value, label: d.label, exOnly: !d.pay };
           if (date > today) {
             upcoming += q * d.value;
+            upcomingItems.push(item);
             if (!nextPay || date < nextPay) nextPay = date;
           } else if (date >= start) {
             received += q * d.value;
+            receivedItems.push(item);
             paidCount++;
           }
         });
       });
+
+      summaryDetail = { received: receivedItems, upcoming: upcomingItems, period, partial };
 
       const set = (id, text) => { document.getElementById(id).textContent = text; };
       set('sum-invested', formatBRL(invested));
@@ -2832,7 +2966,7 @@
 
     // marca da última consulta de proventos (data + versão das fontes). Ao mudar as fontes ou o
     // formato do histórico, incremente a versão para todos os ativos serem consultados de novo.
-    const DIVIDEND_SOURCES_VERSION = 3;
+    const DIVIDEND_SOURCES_VERSION = 4; // v4: proventos de recibos de subscrição da B3 deixam de contar
     const dividendStamp = () => `${todayISO()}|v${DIVIDEND_SOURCES_VERSION}`;
 
     const normalizeLabel = (label) => B3_LABELS[String(label || '').trim().toUpperCase()] || label || '';
@@ -2877,6 +3011,12 @@
     const mergeHistory = (saved, incoming) => {
       const list = (saved || []).map(d => ({ ...d }));
       const used = new Set(); // cada provento salvo casa com no máximo um da consulta nova
+      // pagamentos de recibos de subscrição (B3, outro ISIN): saem do histórico e não entram
+      incoming.filter(n => n.extra).forEach(n => {
+        const i = list.findIndex(d => d.pay === n.pay && sameValue(d.value, n.value));
+        if (i >= 0) list.splice(i, 1);
+      });
+      incoming = incoming.filter(n => !n.extra);
       incoming.forEach(n => {
         // 1) o mesmo provento, vindo da mesma fonte: atualiza os campos (data com, tipo)
         let idx = list.findIndex((d, i) => !used.has(i) && sameValue(d.value, n.value)
@@ -3110,6 +3250,17 @@
       // ações com mais de uma classe: fica só com a do ticker (se houver correspondência)
       const cls = ISIN_CLASS[asset.ticker.slice(4)];
       if (cls && list.some(d => d.isin.includes(cls))) list = list.filter(d => d.isin.includes(cls));
+
+      // FIIs/Fiagros: a B3 lista também os rendimentos dos recibos de subscrição de cada emissão
+      // (outro ISIN), o que duplicava pagamentos (ex.: GGRC11 em jun-ago/2026, XPML11 em mar e nov/2026).
+      // Vale só o ISIN da cota (o que mais aparece); os demais vão marcados como `extra`, e
+      // mergeHistory() os tira também do histórico já salvo.
+      if (asset.category !== 'Ação') {
+        const count = {};
+        list.forEach(d => { if (d.isin) count[d.isin] = (count[d.isin] || 0) + 1; });
+        const main = Object.keys(count).sort((a, b) => count[b] - count[a])[0];
+        if (main) list.forEach(d => { if (d.isin && d.isin !== main) d.extra = true; });
+      }
 
       return list.map(({ isin, ...rest }) => rest);
     };
@@ -4122,12 +4273,22 @@
       showToast('✓ Demonstração disparada no Windows e no Popup!');
     });
 
+    // DETALHE DOS PROVENTOS: clique (ou Enter) nos cards do resumo; fecha no X ou tocando fora
+    [['card-received', 'received'], ['card-upcoming', 'upcoming']].forEach(([id, kind]) => {
+      const el = document.getElementById(id);
+      el.addEventListener('click', () => openDividendsModal(kind));
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDividendsModal(kind); } });
+    });
+    document.getElementById('dividends-modal-btn-close').addEventListener('click', closeDividendsModal);
+    document.getElementById('dividends-modal').addEventListener('click', (e) => { if (e.target.id === 'dividends-modal') closeDividendsModal(); });
+
     // FECHAR MODAL COM ESC
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeTargetReachedModal();
         closeAlertModal();
         closeEditModal();
+        closeDividendsModal();
         document.getElementById('settings-drawer').classList.remove('open');
       }
     });

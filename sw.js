@@ -1,4 +1,4 @@
-const CACHE = 'painel-b3-20261223173832';
+const CACHE = 'painel-b3-20261223183339';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
