@@ -780,6 +780,10 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .div-row.wide {
+      grid-template-columns: 66px 1fr auto;
+    }
+
     .div-row:last-child {
       border-bottom: none;
     }
@@ -1457,7 +1461,7 @@
           <option value="12m">Últimos 12 meses</option>
         </select>
       </div>
-      <div class="pulse-card">
+      <div class="pulse-card clickable" id="card-invested" role="button" tabindex="0" title="Toque para ver cada compra por ativo">
         <span class="pulse-label">Total Aplicado</span>
         <span class="pulse-val" id="sum-invested">R$ 0,00</span>
         <span class="summary-note" id="sum-invested-note"></span>
@@ -2085,7 +2089,7 @@
     };
 
     // DETALHE DOS PROVENTOS: lista cada pagamento (data, ativo, quantidade × valor) agrupado por mês
-    let summaryDetail = { received: [], upcoming: [], period: 'all', partial: false };
+    let summaryDetail = { received: [], upcoming: [], invested: [], period: 'all', partial: false };
     const PERIOD_NAMES = { all: 'desde o início', month: 'no mês atual', year: 'no ano atual', '12m': 'nos últimos 12 meses' };
 
     const openDividendsModal = (kind) => {
@@ -2132,6 +2136,57 @@
       document.getElementById('dividends-modal').classList.add('open');
     };
 
+    // DETALHE DO TOTAL APLICADO: compras do período agrupadas por ativo (quantidade, preço, valor)
+    // Usa a mesma janela do detalhe dos proventos (#dividends-modal)
+    const openInvestedModal = () => {
+      const groups = [];
+      summaryDetail.invested.slice()
+        .sort((a, b) => a.ticker.localeCompare(b.ticker) || a.date.localeCompare(b.date))
+        .forEach(i => {
+          let g = groups[groups.length - 1];
+          if (!g || g.ticker !== i.ticker) { g = { ticker: i.ticker, category: i.category, price: i.price, items: [], qty: 0, total: 0, pricedQty: 0 }; groups.push(g); }
+          g.items.push(i);
+          g.qty += i.qty;
+          if (i.cost) { g.total += i.qty * i.cost; g.pricedQty += i.qty; }
+        });
+      groups.sort((a, b) => b.total - a.total);
+      const total = groups.reduce((acc, g) => acc + g.total, 0);
+      const unpriced = summaryDetail.invested.filter(i => !i.cost).length;
+
+      document.getElementById('dividends-modal-title').textContent = '💼 Total Aplicado';
+      let sub = `Compras ${PERIOD_NAMES[summaryDetail.period] || ''}, por ativo: quantidade × preço pago.`;
+      if (unpriced) sub += ` ${unpriced} compra${unpriced === 1 ? '' : 's'} sem preço informado ficam fora do total.`;
+      document.getElementById('dividends-modal-sub').textContent = sub;
+      document.getElementById('dividends-modal-total').textContent = formatBRL(total);
+
+      const box = document.getElementById('dividends-modal-list');
+      if (!groups.length) {
+        box.innerHTML = '<div class="lots-empty">Nenhuma compra no período. Cadastre em 💼 Posição, no card de cada ativo.</div>';
+      } else {
+        const unitOf = (cat, n) => (cat === 'Ação' ? (n === 1 ? 'ação' : 'ações') : (n === 1 ? 'cota' : 'cotas'));
+        box.innerHTML = groups.map(g => {
+          const avg = g.pricedQty ? g.total / g.pricedQty : null;
+          const now = g.price > 0 ? g.pricedQty * g.price : null;
+          const diff = avg !== null && now !== null ? now - g.total : null;
+          return `
+          <div class="div-month"><span>${g.ticker} · ${g.qty.toLocaleString('pt-BR')} ${unitOf(g.category, g.qty)}</span><span>${formatBRL(g.total)}</span></div>
+          ${g.items.map(i => `
+          <div class="div-row wide">
+            <span class="pos-muted">${i.date.slice(8, 10)}/${i.date.slice(5, 7)}/${i.date.slice(2, 4)}</span>
+            <span>${i.qty.toLocaleString('pt-BR')} ${unitOf(g.category, i.qty)}<small>${i.cost ? `× ${formatBRL(i.cost)}` : 'sem preço informado'}</small></span>
+            <strong>${i.cost ? formatBRL(i.qty * i.cost) : '--'}</strong>
+          </div>`).join('')}
+          ${avg !== null ? `
+          <div class="div-row wide">
+            <span></span>
+            <span class="pos-muted">Preço médio ${formatBRL(avg)}<small>Hoje ${formatBRL(g.price)} por ${unitOf(g.category, 1)}</small></span>
+            <strong class="${diff >= 0 ? 'pos-green' : 'pos-red'}">${diff >= 0 ? '+' : ''}${formatBRL(diff)}</strong>
+          </div>` : ''}`;
+        }).join('');
+      }
+      document.getElementById('dividends-modal').classList.add('open');
+    };
+
     const closeDividendsModal = () => {
       document.getElementById('dividends-modal').classList.remove('open');
     };
@@ -2145,7 +2200,7 @@
 
       let invested = 0, unpricedLots = 0, current = 0, currentPriced = 0, holdings = 0;
       let received = 0, paidCount = 0, upcoming = 0, nextPay = null, partial = false;
-      const receivedItems = [], upcomingItems = []; // detalhe para o modal (openDividendsModal)
+      const receivedItems = [], upcomingItems = [], investedItems = []; // detalhe para o modal (openDividendsModal)
 
       assets.forEach(asset => {
         const lots = positionLots(positions[asset.ticker]);
@@ -2153,6 +2208,7 @@
         holdings++;
 
         lots.filter(l => l.date >= start).forEach(l => {
+          investedItems.push({ ticker: asset.ticker, category: asset.category, price: asset.price, date: l.date, qty: l.qty, cost: l.price > 0 ? l.price : null });
           const now = l.qty * (asset.price || 0);
           current += now;
           if (l.price > 0) {
@@ -2184,7 +2240,7 @@
         });
       });
 
-      summaryDetail = { received: receivedItems, upcoming: upcomingItems, period, partial };
+      summaryDetail = { received: receivedItems, upcoming: upcomingItems, invested: investedItems, period, partial };
 
       const set = (id, text) => { document.getElementById(id).textContent = text; };
       set('sum-invested', formatBRL(invested));
@@ -4284,6 +4340,9 @@
       el.addEventListener('click', () => openDividendsModal(kind));
       el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDividendsModal(kind); } });
     });
+    const investedCard = document.getElementById('card-invested');
+    investedCard.addEventListener('click', openInvestedModal);
+    investedCard.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openInvestedModal(); } });
     document.getElementById('dividends-modal-btn-close').addEventListener('click', closeDividendsModal);
     document.getElementById('dividends-modal').addEventListener('click', (e) => { if (e.target.id === 'dividends-modal') closeDividendsModal(); });
 
