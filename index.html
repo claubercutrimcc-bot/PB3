@@ -3663,6 +3663,13 @@
       } else {
         assets = startAssets();
       }
+      // aplica as regras de limpeza do histórico (mergeHistory) já na abertura, sem esperar a próxima
+      // consulta de proventos (que só acontece uma vez por dia por ativo)
+      assets.forEach(a => {
+        if (!Array.isArray(a.dividendHistory) || !a.dividendHistory.length) return;
+        a.dividendHistory = sortHistory(mergeHistory(a.dividendHistory, []));
+        a.lastDividend = lastPaidDividend(a.dividendHistory);
+      });
     };
 
     const saveAlerts = () => {
