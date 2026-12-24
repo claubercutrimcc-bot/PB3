@@ -3097,10 +3097,15 @@
           used.add(idx);
         }
       });
-      // limpeza: provento do Yahoo (só data ex) que já existe na versão da B3/Brapi sai da lista
-      // (corrige duplicados gravados antes da tolerância de valor acima)
+      // limpeza: provento do Yahoo (só data ex) que já existe na versão da B3/Brapi sai da lista.
+      // Se a data ex cai 1 a 5 dias depois de uma data com da B3/Brapi, é o mesmo evento, mesmo com valor
+      // diferente (ex.: XPML11 set/2026: B3 R$ 0,92, Yahoo R$ 0,95); a B3 é a fonte oficial e prevalece.
       const full = list.filter(d => d.pay);
-      return list.filter(d => d.pay || !full.some(f => exMatches(d, f) !== null));
+      const coveredByB3 = (d) => full.some(f => {
+        if (f.com) { const diff = dayDiff(f.com, d.ex); return diff >= 1 && diff <= 5; }
+        return exMatches(d, f) !== null;
+      });
+      return list.filter(d => d.pay || !d.ex || !coveredByB3(d));
     };
 
     // grava histórico e último provento no ativo (history undefined = consulta falhou: não mexe)
